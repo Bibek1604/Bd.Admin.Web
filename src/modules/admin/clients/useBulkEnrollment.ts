@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { bulkEnrollmentService, type BulkImportResult } from './bulkEnrollmentService';
+import { bulkEnrollmentService, flattenIssues, type BulkImportResult } from './bulkEnrollmentService';
 import { extractMessage, isOutcomeUnknown } from '../../../utils/formErrors';
 
 /**
@@ -11,23 +11,25 @@ import { extractMessage, isOutcomeUnknown } from '../../../utils/formErrors';
  * server had already created. Duplicates are not blocked by design, so that is
  * a silent doubling of a whole spreadsheet.
  */
-/** Mirrors the backend (bulkClientImport.routes.js: MAX_FILE_SIZE_MB, isAcceptableUpload). */
-export const MAX_IMPORT_FILE_MB = 15;
-const IMPORT_EXTENSIONS = ['.xlsx', '.xls', '.csv'];
+/** Mirrors the backend (bulkImportFileParser.js: MAX_FILE_SIZE_MB, ALLOWED_EXTENSIONS) and Nginx. */
+export const MAX_IMPORT_FILE_MB = 10;
+const IMPORT_EXTENSIONS = ['.xlsx', '.csv'];
 
 /**
  * Why a picked file cannot be imported, or null when it can. Checked before
  * any upload: the `accept` attribute is only a hint ("All files" bypasses it),
  * and a 40MB PDF used to travel all the way to the server to be refused there.
+ * The server checks again (413 FILE_TOO_LARGE / 415 INVALID_FILE_TYPE), and
+ * also checks the file's CONTENT, which a browser cannot.
  */
 export const importFileProblem = (file: File): string | null => {
   const name = file.name.toLowerCase();
   if (!IMPORT_EXTENSIONS.some((ext) => name.endsWith(ext))) {
-    return 'Only .xlsx, .xls or .csv files can be imported.';
+    return 'INVALID_FILE_TYPE: only .xlsx or .csv files can be imported.';
   }
   if (file.size === 0) return 'This file is empty.';
   if (file.size > MAX_IMPORT_FILE_MB * 1024 * 1024) {
-    return `The file is larger than ${MAX_IMPORT_FILE_MB}MB. Split it into smaller files.`;
+    return `FILE_TOO_LARGE: max ${MAX_IMPORT_FILE_MB} MB. Split it into smaller files.`;
   }
   return null;
 };
@@ -35,9 +37,9 @@ export const importFileProblem = (file: File): string | null => {
 export type BulkEnrollmentStep = 'idle' | 'validating' | 'previewed' | 'importing' | 'completed' | 'unknown';
 
 /** Drives the Admin Panel flow: pick agent -> upload file -> validate/preview -> confirm import -> result.
- * Every valid row is always a create — the template has no ID column and its
- * Instructions sheet says duplicates aren't checked — so there's no
- * duplicate-handling strategy to carry through this flow. */
+ * Every imported row becomes a Draft for the selected agent. The server rejects
+ * duplicate policy numbers (in the file or already saved); nothing else about
+ * duplicates is decided here. */
 export const useBulkEnrollment = () => {
   const [step, setStep] = useState<BulkEnrollmentStep>('idle');
   const [agentId, setAgentId] = useState('');
@@ -75,7 +77,7 @@ export const useBulkEnrollment = () => {
 
   const validate = useCallback(async () => {
     if (!agentId) { setError('Select the agent these clients will be assigned to.'); return; }
-    if (!file) { setError('Choose an .xlsx, .xls or .csv file.'); return; }
+    if (!file) { setError('Choose an .xlsx or .csv file.'); return; }
     const problem = importFileProblem(file);
     if (problem) { setError(problem); return; }
     setError(null);
@@ -128,17 +130,25 @@ export const useBulkEnrollment = () => {
     }
   }, []);
 
-  const downloadErrorReport = useCallback(async () => {
-    if (!importResult?.importId) return;
+  /**
+   * The problem list as CSV. After an import: the server's stored report.
+   * For a preview (no import id yet): the same columns, built from the preview.
+   * Any past import (Recent Imports) can be downloaded by passing its id.
+   */
+  const downloadErrorReport = useCallback(async (pastImport?: { id: string; file_name: string }) => {
+    const baseName = (name: string) => `bulk-enrollment-report-${name.replace(/\.[^.]+$/, '')}.csv`;
     try {
-      await bulkEnrollmentService.downloadErrorReport(
-        importResult.importId,
-        `bulk-enrollment-errors-${importResult.file.name.replace(/\.[^.]+$/, '')}.csv`
-      );
+      if (pastImport) {
+        await bulkEnrollmentService.downloadErrorReport(pastImport.id, baseName(pastImport.file_name));
+      } else if (importResult?.importId) {
+        await bulkEnrollmentService.downloadErrorReport(importResult.importId, baseName(importResult.file.name));
+      } else if (previewResult) {
+        bulkEnrollmentService.savePreviewReport(flattenIssues(previewResult.issues), baseName(previewResult.file.name));
+      }
     } catch (err) {
       setError(extractMessage(err, 'Could not download the error report.'));
     }
-  }, [importResult]);
+  }, [importResult, previewResult]);
 
   return {
     step, agentId, setAgentId: selectAgent, file, setFile: selectFile,
