@@ -86,10 +86,12 @@ const AdminLoginPage: React.FC = () => {
       >
         <div className="hidden h-64 overflow-hidden sm:block lg:h-auto lg:flex-1 relative">
           <img
-            src="https://images.unsplash.com/photo-1557426272-fc759fdf7a8d?q=80&w=2070&auto=format&fit=crop"
+            // Bundled, not hot-linked: the login page no longer sends every visitor's
+            // IP/referrer to images.unsplash.com or breaks when that URL changes.
+            src="/images/admin-login.webp"
             alt="Insurance Professional Office"
             className="absolute inset-0 w-full h-full object-cover"
-            crossOrigin="anonymous"
+            decoding="async"
           />
           <div className="absolute inset-0 z-10 flex flex-col justify-center bg-linear-to-br from-brand-600/90 via-brand-700/80 to-brand-800/80 p-10 text-white backdrop-blur-[2px] lg:p-16">
             <motion.div
