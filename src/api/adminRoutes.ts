@@ -7,7 +7,7 @@
  * both 404'd. If a path is not in this map, that is the bug to fix.
  */
 export const ADMIN_ROUTES = {
-  // Backend exposes admin login at /api/admin/login (also has /api/auth/login alias)
+  // Backend exposes admin login at /api/admin/login (there is no /api/auth/login alias)
   login: '/api/admin/login',
   refresh: '/api/auth/refresh',
   logoutAll: '/api/auth/logout-all',
