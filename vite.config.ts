@@ -81,6 +81,22 @@ function contentSecurityPolicyPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), serviceWorkerPlugin('admin'), contentSecurityPolicyPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Long-lived vendor chunks (AUDIT L6-04): framework code and the chart
+        // library change far less often than app code, so they stay cached
+        // across deploys. The chart chunk is still only loaded by the
+        // (lazy) overview page. Other modules are placed by Rollup as before.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (/[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react-vendor'
+          if (/[\\/]react-router/.test(id)) return 'router'
+          if (/[\\/](recharts|d3-[a-z-]+|victory-vendor|internmap|decimal\.js-light)[\\/]/.test(id)) return 'charts'
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     hmr: {
