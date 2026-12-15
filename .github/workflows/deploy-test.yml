@@ -10,7 +10,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Tests and a production build must pass before anything reaches a server.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: appleboy/ssh-action@v1.2.0
@@ -28,7 +43,9 @@ jobs:
             git fetch origin development
             git reset --hard origin/development
             npm ci
+            rm -rf dist-new
             npm run build -- --outDir dist-new
+            test -f dist-new/index.html
             rm -rf dist-old
             if [ -d dist ]; then mv dist dist-old; fi
             mv dist-new dist
