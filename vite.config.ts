@@ -53,12 +53,16 @@ function serviceWorkerPlugin(app: 'agent' | 'admin'): Plugin {
 // ---------------------------------------------------------------------------
 function contentSecurityPolicyPlugin(): Plugin {
   let apiOrigin = ''
+  let errorOrigin = ''
   return {
     name: 'bd-csp',
     apply: 'build',
     configResolved(config) {
       const raw = String(config.env.VITE_API_BASE_URL ?? '').trim()
       try { apiOrigin = raw ? new URL(raw).origin : '' } catch { apiOrigin = '' }
+      // Error tracking (VITE_SENTRY_DSN) posts to the DSN's host.
+      const dsn = String(config.env.VITE_SENTRY_DSN ?? '').trim()
+      try { errorOrigin = dsn ? new URL(dsn).origin : '' } catch { errorOrigin = '' }
     },
     transformIndexHtml(html) {
       const policy = [
@@ -67,7 +71,7 @@ function contentSecurityPolicyPlugin(): Plugin {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
         "img-src 'self' data: blob: https:" + (apiOrigin.startsWith('http:') ? ` ${apiOrigin}` : ''),
-        `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
+        `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}${errorOrigin ? ` ${errorOrigin}` : ''}`,
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",

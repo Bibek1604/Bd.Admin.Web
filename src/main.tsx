@@ -6,6 +6,9 @@ import App from './App.tsx';
 import ErrorBoundary from './components/ErrorBoundary';
 import { initPwa } from './pwa/pwa';
 import { PwaPrompts } from './pwa/PwaPrompts';
+import { initErrorTracking } from './lib/errorTracking';
+
+initErrorTracking('admin');
 
 // Before React mounts: Chrome fires beforeinstallprompt early and only once.
 initPwa();

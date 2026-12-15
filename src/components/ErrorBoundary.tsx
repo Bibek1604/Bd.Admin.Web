@@ -1,5 +1,6 @@
 import React from 'react';
 import { isChunkLoadError } from '../utils/chunkLoadError';
+import { reportError } from '../lib/errorTracking';
 
 /**
  * App-wide error boundary. There was none, so any render error — or a lazy page
@@ -20,6 +21,11 @@ class ErrorBoundary extends React.Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    // A stale chunk after a deploy is expected, not a bug: only report real errors.
+    if (!isChunkLoadError(error)) reportError(error, { componentStack: info.componentStack });
   }
 
   render() {
