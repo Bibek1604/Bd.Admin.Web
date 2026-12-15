@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import resolveImage from '../../../utils/resolveImage';
 import { Briefcase, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import Pagination from '../../../components/ui/Pagination';
 import Badge from '../../../components/ui/Badge';
@@ -73,7 +74,7 @@ const CompaniesPage: React.FC = () => {
         <PrimaryCell
           avatar={
             c.image ? (
-              <img src={c.image} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+              <img loading="lazy" decoding="async" src={resolveImage(c.image)} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
             ) : (
               <Monogram text={c.name || '?'} />
             )

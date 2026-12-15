@@ -18,7 +18,7 @@ const CompanyCard: React.FC<CompanyCardProps> = ({ company, onClick }) => {
       <div className="flex items-start justify-between">
         <div className="w-12 h-12 rounded-lg overflow-hidden bg-surface-100 flex items-center justify-center">
           {company.image ? (
-            <img src={resolveImage(company.image)} alt={company.name} className="w-full h-full object-cover" />
+            <img loading="lazy" decoding="async" src={resolveImage(company.image)} alt={company.name} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-cyan-500 text-white text-lg font-bold">{company.name.charAt(0)}</div>
           )}
