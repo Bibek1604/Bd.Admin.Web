@@ -1,74 +1,41 @@
-# React + TypeScript + Vite
+# BeemaDiary admin app
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The web app where administrators manage insurance companies, agents, bulk
+client imports, notifications, access requests and site branding.
 
-Currently, two official plugins are available:
+React + TypeScript + Vite. Talks to the BeemaDiary API (`backend/backend`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Prerequisites
 
-## React Compiler
+- Node.js 24 (`nvm use` reads `.nvmrc`)
+- The API running locally (see the backend README), by default on port 3001
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Set up and run
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm ci
+cp .env.example .env     # required: set VITE_API_BASE_URL (the app refuses to start without it)
+npm run dev              # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Checks (CI runs these before every deploy)
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run lint
+npm test
+npm run build            # type check + production build into dist/
 ```
-# Bd.Admin.Web
+
+## Settings
+
+See [.env.example](.env.example). `VITE_*` values are built into the
+JavaScript bundle, so **never put a secret in them**.
+
+`npm run dev -- --mode qa` uses `.env.qa`, which points at the QA backend on port 3101.
+
+## Deploying
+
+Push to `development` deploys to the test server; merge to `main` deploys to
+production (`.github/workflows/`). The new build is uploaded next to the old
+one and switched in one step; the previous build is kept as `dist-old` for a
+manual rollback.
