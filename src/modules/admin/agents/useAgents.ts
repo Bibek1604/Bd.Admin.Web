@@ -24,34 +24,22 @@ export const useAgents = () => {
   }, []);
 
   const create = async (data: any) => {
-    try {
-      const newAgent = await agentsService.createAgent(data);
-      setAgents(prev => [newAgent, ...prev]);
-      fetchAgents();
-      return newAgent;
-    } catch (err: any) {
-      throw err;
-    }
+    const newAgent = await agentsService.createAgent(data);
+    setAgents(prev => [newAgent, ...prev]);
+    fetchAgents();
+    return newAgent;
   };
 
   const update = async (id: number, data: any) => {
-    try {
-      const updated = await agentsService.patchAgent(id, data);
-      setAgents(prev => prev.map(a => a.id === id ? updated : a));
-      fetchAgents();
-      return updated;
-    } catch (err: any) {
-      throw err;
-    }
+    const updated = await agentsService.patchAgent(id, data);
+    setAgents(prev => prev.map(a => a.id === id ? updated : a));
+    fetchAgents();
+    return updated;
   };
 
   const remove = async (id: number) => {
-    try {
-      await agentsService.deleteAgent(id);
-      setAgents(prev => prev.filter(a => a.id !== id));
-    } catch (err: any) {
-      throw err;
-    }
+    await agentsService.deleteAgent(id);
+    setAgents(prev => prev.filter(a => a.id !== id));
   };
 
   useEffect(() => {
