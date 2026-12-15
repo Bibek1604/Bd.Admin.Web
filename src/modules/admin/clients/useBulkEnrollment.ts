@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { bulkEnrollmentService, flattenIssues, type BulkImportResult } from './bulkEnrollmentService';
+import { bulkEnrollmentService, flattenIssues, type BulkImportResult, type ImportProgress } from './bulkEnrollmentService';
 import { extractMessage, isOutcomeUnknown } from '../../../utils/formErrors';
 
 /**
@@ -48,6 +48,8 @@ export const useBulkEnrollment = () => {
   const [importResult, setImportResult] = useState<BulkImportResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Rows saved so far while the background import runs. */
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
 
   // The preview describes ONE file for ONE agent. The inputs stay editable in
   // the 'previewed' step, and changing either used to leave the old preview on
@@ -73,6 +75,7 @@ export const useBulkEnrollment = () => {
     setPreviewResult(null);
     setImportResult(null);
     setError(null);
+    setProgress(null);
   }, []);
 
   const validate = useCallback(async () => {
@@ -101,8 +104,9 @@ export const useBulkEnrollment = () => {
     setError(null);
     setStep('importing');
     setLoading(true);
+    setProgress(null);
     try {
-      const result = await bulkEnrollmentService.commit(file, agentId);
+      const result = await bulkEnrollmentService.commit(file, agentId, { onProgress: (job) => setProgress(job.progress) });
       setImportResult(result);
       setStep('completed');
     } catch (err) {
@@ -116,7 +120,11 @@ export const useBulkEnrollment = () => {
       // can outlast it, and a 504 IS a response — so `!err.response` was false,
       // this took the 'previewed' branch, and the admin was shown the Import
       // button again while the server was still writing the same file.
-      setStep(isOutcomeUnknown(err) ? 'unknown' : 'previewed');
+      //
+      // With background imports, a job that FAILED after it had started saving
+      // rows (importStarted) is also not safe to offer again: those rows are kept.
+      const started = !!(err as { importStarted?: boolean } | null)?.importStarted;
+      setStep(isOutcomeUnknown(err) || started ? 'unknown' : 'previewed');
     } finally {
       setLoading(false);
     }
@@ -152,7 +160,7 @@ export const useBulkEnrollment = () => {
 
   return {
     step, agentId, setAgentId: selectAgent, file, setFile: selectFile,
-    previewResult, importResult, loading, error, setError,
+    previewResult, importResult, loading, error, setError, progress,
     validate, confirmImport, downloadTemplate, downloadErrorReport, reset,
   };
 };

@@ -90,6 +90,30 @@ export interface ImportHistoryPage {
   totalPages: number;
 }
 
+/** A background import (server: services/bulkImportJob.service.js). */
+export type ImportJobStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+
+export interface ImportProgress {
+  /** Rows saved so far (of the rows that will be saved; rejected rows are not counted). */
+  processed: number;
+  total: number | null;
+  done?: boolean;
+}
+
+export interface ImportJob {
+  id: string;
+  status: ImportJobStatus;
+  file_name: string;
+  attempts: number;
+  max_attempts: number;
+  progress: ImportProgress;
+  importId: string | null;
+  /** On SUCCEEDED: the same summary the synchronous import returned. */
+  result: BulkImportResult | null;
+  /** On FAILED: why. A 4xx code means nothing was imported. */
+  error: { statusCode: number; message: string; errors?: unknown[]; errorCode?: string } | null;
+}
+
 const BASE = '/api/admin/clients/bulk-upload';
 
 const OUTCOME_LABEL: Record<string, string> = { needs_info: 'Needs info', warning: 'Warning', rejected: 'Rejected' };
@@ -142,6 +166,38 @@ export const problemsToCsv = (lines: ProblemLine[]): string => {
  */
 const BULK_TIMEOUT_MS = 10 * 60 * 1000;
 
+/** How often the import job is polled, and how many polls in a row may fail before we stop and say "unknown". */
+const POLL_MS = 1500;
+const MAX_POLL_FAILURES = 5;
+/** Longer than any 5,000-row import takes; after this the outcome is reported as unknown. */
+const MAX_WAIT_MS = 30 * 60 * 1000;
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A FAILED job as an error the existing helpers understand (extractMessage,
+ * isOutcomeUnknown). `importStarted` is set when rows may already have been
+ * saved before it stopped, so the caller must not offer the same file again.
+ */
+const jobFailure = (job: ImportJob) => {
+  const error = job.error || { statusCode: 500, message: 'Import failed.' };
+  return Object.assign(new Error(error.message), {
+    response: { status: error.statusCode, data: { message: error.message, errors: error.errors || [], code: error.statusCode } },
+    importStarted: !!job.importId && error.statusCode >= 500,
+    job,
+  });
+};
+
+/** The browser lost track of a job that is still running on the server. */
+const lostTrack = (job: ImportJob) =>
+  Object.assign(new Error('timeout while following the import'), { code: 'ETIMEDOUT', importStarted: true, job });
+
+export interface CommitOptions {
+  onProgress?: (job: ImportJob) => void;
+  pollMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
 /** Shared by the template and error-report downloads — the browser saves the blob. */
 const saveBlob = (data: Blob, fileName: string): void => {
   const blobUrl = URL.createObjectURL(data);
@@ -172,14 +228,46 @@ export const bulkEnrollmentService = {
     return response.data;
   },
 
-  /** Re-runs the same pipeline and actually imports every eligible row. */
-  commit: async (file: File, agentId: string): Promise<BulkImportResult> => {
-    const response = await api.post<BulkImportResult>(
-      BASE,
+  /** Queues the import on the server (202). The agent and database are checked before it is accepted. */
+  startImport: async (file: File, agentId: string): Promise<ImportJob> => {
+    const response = await api.post<ImportJob>(
+      `${BASE}/jobs`,
       buildFormData(file, agentId),
       { headers: { 'Content-Type': 'multipart/form-data' }, timeout: BULK_TIMEOUT_MS }
     );
     return response.data;
+  },
+
+  getJob: async (jobId: string): Promise<ImportJob> => {
+    const response = await api.get<ImportJob>(`${BASE}/jobs/${jobId}`);
+    return response.data;
+  },
+
+  /**
+   * Imports every eligible row: queues a background job, then follows it to
+   * the end. The import no longer depends on this request staying open (AUDIT
+   * L6-01), so nginx's 90 s proxy timeout cannot cut it off any more.
+   */
+  commit: async (file: File, agentId: string, options: CommitOptions = {}): Promise<BulkImportResult> => {
+    const { onProgress, pollMs = POLL_MS, sleep = defaultSleep } = options;
+    let job = await bulkEnrollmentService.startImport(file, agentId);
+    onProgress?.(job);
+    let failures = 0;
+    const started = Date.now();
+    while (job.status === 'QUEUED' || job.status === 'RUNNING') {
+      if (Date.now() - started > MAX_WAIT_MS) throw lostTrack(job);
+      await sleep(pollMs);
+      try {
+        job = await bulkEnrollmentService.getJob(job.id);
+        failures = 0;
+        onProgress?.(job);
+      } catch {
+        failures += 1;
+        if (failures >= MAX_POLL_FAILURES) throw lostTrack(job);
+      }
+    }
+    if (job.status === 'SUCCEEDED' && job.result) return { ...job.result, importId: job.result.importId || job.importId || undefined };
+    throw jobFailure(job);
   },
 
   getHistory: async (params?: { page?: number; limit?: number; agentId?: string }): Promise<ImportHistoryPage> => {

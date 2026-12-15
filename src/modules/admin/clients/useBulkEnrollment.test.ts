@@ -39,7 +39,7 @@ describe('bulk enrollment only ever imports what was previewed', () => {
   test('happy path: preview then import commits the previewed file for the previewed agent', async () => {
     const { result: r } = await previewed()
     await act(() => r.current.confirmImport())
-    expect(svc.commit).toHaveBeenCalledWith(fileA, 'agent-1')
+    expect(svc.commit).toHaveBeenCalledWith(fileA, 'agent-1', expect.objectContaining({ onProgress: expect.any(Function) }))
     expect(r.current.step).toBe('completed')
   })
 
@@ -67,7 +67,7 @@ describe('bulk enrollment only ever imports what was previewed', () => {
     act(() => { r.current.setFile(fileB) })
     await act(() => r.current.validate())
     await act(() => r.current.confirmImport())
-    expect(svc.commit).toHaveBeenCalledWith(fileB, 'agent-1')
+    expect(svc.commit).toHaveBeenCalledWith(fileB, 'agent-1', expect.anything())
   })
 
   test('a gateway timeout during import is terminal ("unknown"), never back to Import', async () => {
@@ -83,6 +83,25 @@ describe('bulk enrollment only ever imports what was previewed', () => {
     await act(() => r.current.confirmImport())
     expect(r.current.step).toBe('previewed')
     expect(r.current.error).toBe('Rejected')
+  })
+
+  test('a background job that failed after saving rows is terminal ("unknown"), never back to Import', async () => {
+    const { result: r } = await previewed()
+    svc.commit.mockRejectedValue(Object.assign(new Error('x'), { response: { status: 500, data: { message: 'The import stopped because of a server error.' } }, importStarted: true }))
+    await act(() => r.current.confirmImport())
+    expect(r.current.step).toBe('unknown')
+  })
+
+  test('progress from the job is exposed while importing', async () => {
+    const { result: r } = await previewed()
+    svc.commit.mockImplementation(async (_f, _a, opts) => {
+      opts?.onProgress?.({ progress: { processed: 50, total: 60 } } as never)
+      return result('commit')
+    })
+    await act(() => r.current.confirmImport())
+    expect(r.current.progress).toEqual({ processed: 50, total: 60 })
+    act(() => { r.current.reset() })
+    expect(r.current.progress).toBeNull()
   })
 
   test('validation without an agent or file explains what is missing', async () => {

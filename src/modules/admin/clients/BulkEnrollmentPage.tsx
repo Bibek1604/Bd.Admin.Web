@@ -54,7 +54,7 @@ const BulkEnrollmentPage: React.FC = () => {
 
   const {
     step, agentId, setAgentId, setFile,
-    previewResult, importResult, loading, error,
+    previewResult, importResult, loading, error, progress,
     validate, confirmImport, downloadTemplate, downloadErrorReport, reset,
   } = useBulkEnrollment();
 
@@ -276,6 +276,26 @@ const BulkEnrollmentPage: React.FC = () => {
                 {totals.needsInfo > 0 ? `, ${totals.needsInfo} of them marked Needs info` : ''}.
                 {totals.rejected > 0 ? ` ${totals.rejected} row(s) will be rejected.` : ''}
               </span>
+            </div>
+          )}
+
+          {step === 'importing' && (
+            <div className="panel space-y-2 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+              <strong>Importing…</strong>{' '}
+              {progress?.total
+                ? `${progress.processed} of ${progress.total} client(s) saved.`
+                : 'Waiting for the server to start the import.'}
+              {progress?.total ? (
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-brand-600 transition-all"
+                    style={{ width: `${Math.min(100, Math.round((progress.processed / progress.total) * 100))}%` }}
+                  />
+                </div>
+              ) : null}
+              <p className="text-xs text-slate-500">
+                The import runs on the server. You can keep this page open to watch it; closing it does not stop the import.
+              </p>
             </div>
           )}
 
