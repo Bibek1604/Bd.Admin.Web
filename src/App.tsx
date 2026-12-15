@@ -1,6 +1,6 @@
 import { useEffect, Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { useAuthStore } from './store/authStore';
+import { SIGNED_IN_MARKER, useAuthStore } from './store/authStore';
 import ConnectionGuard from './components/ConnectionGuard';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { brandImageUrl, useBrandingStore } from './store/brandingStore';
@@ -52,10 +52,10 @@ function App() {
   }, [isRestoring, restoreSession]);
 
   useEffect(() => {
-    // Check if token exists in localStorage if we think we are authenticated
+    // Signed out in another tab: that tab removed the shared marker.
     const checkAuth = () => {
-      const token = localStorage.getItem('adminToken');
-      if (isAuthenticated && !token && !useAuthStore.getState().isRestoring) {
+      const signedIn = localStorage.getItem(SIGNED_IN_MARKER) === '1';
+      if (isAuthenticated && !signedIn && !useAuthStore.getState().isRestoring) {
         logout();
       }
     };

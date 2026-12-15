@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from './useAuth';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../../../store/authStore';
+import { SIGNED_IN_MARKER, useAuthStore } from '../../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, Mail, ShieldCheck, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '../../../components/BrandLogo';
@@ -20,8 +20,9 @@ const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const hasDanglingToken = !!localStorage.getItem('adminToken');
-    if (hasDanglingToken && !isAuthenticated) {
+    // A marker left with no live session (restore failed): clear it.
+    const hasDanglingSession = localStorage.getItem(SIGNED_IN_MARKER) === '1';
+    if (hasDanglingSession && !isAuthenticated && !useAuthStore.getState().isRestoring) {
       logout();
     }
   }, [isAuthenticated, logout]);

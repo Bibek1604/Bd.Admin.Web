@@ -55,7 +55,7 @@ api.interceptors.request.use(
       }
     }
 
-    const token = localStorage.getItem('adminToken');
+    const token = useAuthStore.getState().token;
     if (token) {
       config.headers.Authorization = buildAuthHeader(token);
     }
@@ -103,7 +103,7 @@ api.interceptors.response.use(
       // authStore deliberately never writes — so the lookup always came back
       // null and silent refresh never actually ran: every expired access token
       // surfaced to the user as a failed request instead.
-      if (!localStorage.getItem('adminToken')) {
+      if (!useAuthStore.getState().token) {
         useAuthStore.getState().logout();
         return Promise.reject(error);
       }

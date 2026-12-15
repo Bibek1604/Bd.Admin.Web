@@ -1,8 +1,9 @@
+import { useAuthStore } from '../../store/authStore';
 import { handleResponse } from './apiHelpers';
 import { BASE_URL, getHeaders } from '../baseUrl';
 import { ADMIN_ROUTES } from '../../api/adminRoutes';
 
-const getAuthToken = () => localStorage.getItem('adminToken') || undefined;
+const getAuthToken = () => useAuthStore.getState().token || undefined;
 const adminBase = () => `${BASE_URL}${ADMIN_ROUTES.adminBase.replace(/^\//, '')}`;
 
 export const adminApi = {

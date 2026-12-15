@@ -44,8 +44,43 @@ function serviceWorkerPlugin(app: 'agent' | 'admin'): Plugin {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Content-Security-Policy (RISK_REPORT SEC-03), production builds only: the
+// dev server injects inline scripts for hot reload. A <meta> policy cannot set
+// frame-ancestors; send that (or the whole policy) as a header from nginx.
+// Scripts only from this origin, so injected markup cannot run code; network
+// calls only to this origin and the API.
+// ---------------------------------------------------------------------------
+function contentSecurityPolicyPlugin(): Plugin {
+  let apiOrigin = ''
+  return {
+    name: 'bd-csp',
+    apply: 'build',
+    configResolved(config) {
+      const raw = String(config.env.VITE_API_BASE_URL ?? '').trim()
+      try { apiOrigin = raw ? new URL(raw).origin : '' } catch { apiOrigin = '' }
+    },
+    transformIndexHtml(html) {
+      const policy = [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' data: https://fonts.gstatic.com",
+        "img-src 'self' data: blob: https:" + (apiOrigin.startsWith('http:') ? ` ${apiOrigin}` : ''),
+        `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; ')
+      return html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), serviceWorkerPlugin('admin')],
+  plugins: [react(), serviceWorkerPlugin('admin'), contentSecurityPolicyPlugin()],
   server: {
     port: 5173,
     hmr: {

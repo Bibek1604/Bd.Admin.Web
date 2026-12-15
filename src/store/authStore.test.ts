@@ -19,15 +19,35 @@ const loadStore = async () => {
   return (await import('./authStore')).useAuthStore
 }
 
-beforeEach(() => { refresh.mockReset() })
+beforeEach(() => { refresh.mockReset(); localStorage.clear(); sessionStorage.clear() })
 
 describe('auth store startup', () => {
-  test('a valid token signs straight in, no refresh', async () => {
+  test('a token left in localStorage by an older build is deleted, never used', async () => {
+    // SEC-03: the access token lives in memory only.
     localStorage.setItem('adminToken', jwt({ id: 'a1', exp: now() + 600 }))
     sessionStorage.setItem('adminUser', JSON.stringify({ id: 'a1', email: 'a@x.com' }))
     const store = await loadStore()
+    expect(localStorage.getItem('adminToken')).toBeNull()
+    expect(store.getState()).toMatchObject({ isAuthenticated: false, isRestoring: true, token: null })
+  })
+
+  test('signing in keeps the token in memory; only a non-secret marker is stored', async () => {
+    const store = await loadStore()
+    const token = jwt({ id: 'a1', exp: now() + 600 })
+    store.getState().setAuth(token, { id: 'a1' })
+    expect(store.getState().token).toBe(token)
+    expect(JSON.stringify({ ...localStorage })).not.toContain(token)
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain(token)
+    expect(localStorage.getItem('adminSignedIn')).toBe('1')
+  })
+
+  test('a reload of a signed-in tab restores from the cookie', async () => {
+    localStorage.setItem('adminSignedIn', '1')
+    const store = await loadStore()
+    expect(store.getState().isRestoring).toBe(true)
+    refresh.mockResolvedValue(jwt({ id: 'a1', email: 'a@x.com', role: 'ADMIN', exp: now() + 900 }))
+    await store.getState().restoreSession()
     expect(store.getState().isAuthenticated).toBe(true)
-    expect(store.getState().isRestoring).toBe(false)
   })
 
   test('an expired token is kept pending, then restored from the refresh cookie', async () => {
@@ -46,7 +66,8 @@ describe('auth store startup', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(store.getState()).toMatchObject({ isAuthenticated: true, isRestoring: false, token: fresh })
     expect(store.getState().user).toMatchObject({ email: 'a@x.com' })
-    expect(localStorage.getItem('adminToken')).toBe(fresh)
+    expect(localStorage.getItem('adminToken')).toBeNull()
+    expect(localStorage.getItem('adminSignedIn')).toBe('1')
   })
 
   test('with no stored user (new tab), the identity comes from the new token', async () => {
@@ -65,6 +86,7 @@ describe('auth store startup', () => {
     await store.getState().restoreSession()
     expect(store.getState()).toMatchObject({ isAuthenticated: false, isRestoring: false, token: null })
     expect(localStorage.getItem('adminToken')).toBeNull()
+    expect(localStorage.getItem('adminSignedIn')).toBeNull()
     expect(sessionStorage.getItem('adminUser')).toBeNull()
   })
 

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { clearServiceWorkerRuntime } from '../pwa/pwa';
 import axios from 'axios';
 import { BASE_URL } from '../api/baseUrl';
-import { decodeJWT, isTokenExpired } from '../utils/authUtils';
+import { decodeJWT } from '../utils/authUtils';
 import { requestNewAccessToken } from '../api/sessionRefresh';
 
 interface AuthState {
@@ -28,8 +28,17 @@ interface AuthState {
   signOut: () => void;
 }
 
+/**
+ * The access token lives in memory only (RISK_REPORT SEC-03): localStorage is
+ * readable by any injected script. This non-secret marker is all that survives
+ * a reload; it says "try the httpOnly bd_rt cookie" (restoreSession), and its
+ * removal in another tab signs this one out too.
+ */
+export const SIGNED_IN_MARKER = 'adminSignedIn';
+
 const clearLocalAuth = () => {
-  localStorage.removeItem('adminToken');
+  localStorage.removeItem('adminToken'); // copy left by older builds
+  localStorage.removeItem(SIGNED_IN_MARKER);
   // adminRefreshToken intentionally not stored in localStorage — httpOnly cookie only
   localStorage.removeItem('adminSessionId');
   sessionStorage.removeItem('adminLoginResponse');
@@ -38,8 +47,12 @@ const clearLocalAuth = () => {
   clearServiceWorkerRuntime();
 };
 
-export const useAuthStore = create<AuthState>((set) => {
-  const initialToken = localStorage.getItem('adminToken');
+export const useAuthStore = create<AuthState>((set, get) => {
+  // Older builds kept the token here; one found at startup only means "was
+  // signed in". It is deleted and never used.
+  const hadLegacyToken = !!localStorage.getItem('adminToken');
+  localStorage.removeItem('adminToken');
+  const wasSignedIn = hadLegacyToken || localStorage.getItem(SIGNED_IN_MARKER) === '1';
 
   const readStoredUser = () => {
     const storedUser = sessionStorage.getItem('adminUser');
@@ -50,25 +63,20 @@ export const useAuthStore = create<AuthState>((set) => {
     }
   };
 
-  // An expired access token used to be wiped here, so any reload more than one
-  // access-token lifetime after sign-in landed on the login screen even though
-  // the 7-day bd_rt cookie was still valid. Keep the session pending instead and
-  // let restoreSession() try the cookie first.
-  const expired = !!initialToken && isTokenExpired(initialToken);
-  const effectiveToken = expired ? null : initialToken;
-
+  // After a reload there is no token: a signed-in browser restores one from
+  // the 7-day bd_rt cookie before any protected page renders.
   return {
-    token: effectiveToken,
-    user: effectiveToken ? readStoredUser() : null,
-    isAuthenticated: !!effectiveToken,
-    isRestoring: expired,
+    token: null,
+    user: null,
+    isAuthenticated: false,
+    isRestoring: wasSignedIn,
 
     restoreSession: async () => {
       try {
         const token = await requestNewAccessToken();
         const decoded = decodeJWT(token);
         const user = readStoredUser() ?? (decoded ? { id: decoded.id, email: decoded.email, role: decoded.role } : null);
-        localStorage.setItem('adminToken', token);
+        localStorage.setItem(SIGNED_IN_MARKER, '1');
         if (user) sessionStorage.setItem('adminUser', JSON.stringify(user));
         set({ token, user, isAuthenticated: true, isRestoring: false });
       } catch {
@@ -81,7 +89,7 @@ export const useAuthStore = create<AuthState>((set) => {
       // Wipe any stale auth data before writing the new session so old
       // terminated sessions can never bleed into the new one.
       clearLocalAuth();
-      localStorage.setItem('adminToken', token);
+      localStorage.setItem(SIGNED_IN_MARKER, '1');
       sessionStorage.setItem('adminUser', JSON.stringify(user));
       // refreshToken goes only to the httpOnly bd_rt cookie (set server-side) — never localStorage
       if (meta?.sessionId !== undefined && meta?.sessionId !== null) {
@@ -106,7 +114,7 @@ export const useAuthStore = create<AuthState>((set) => {
     // Explicit sign-out — calls server then clears local state.
     signOut: () => {
       const sessionId = localStorage.getItem('adminSessionId');
-      const accessToken = localStorage.getItem('adminToken');
+      const accessToken = get().token;
       if (accessToken) {
         const scheme = /^[^.]+\.[^.]+\.[^.]+$/.test(accessToken.trim()) ? 'Bearer' : 'Token';
         void axios

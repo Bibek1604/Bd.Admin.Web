@@ -10,14 +10,23 @@ import { BASE_URL } from './baseUrl';
  */
 let inFlight: Promise<string> | null = null;
 
+// The same race exists ACROSS tabs: with the token in memory every tab
+// refreshes on load, and two refreshes sending the same cookie at once are a
+// replay. A Web Lock serialises them, so each one sends the cookie the
+// previous refresh just rotated.
+const acrossTabs = <T,>(fn: () => Promise<T>): Promise<T> => {
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  return locks?.request ? (locks.request('bd-admin-auth-refresh', fn) as Promise<T>) : fn();
+};
+
 export const requestNewAccessToken = (): Promise<string> => {
   if (!inFlight) {
-    inFlight = axios
+    inFlight = acrossTabs(() => axios
       .post(
         `${BASE_URL}api/auth/refresh`,
         {},
         { headers: { 'Content-Type': 'application/json' }, withCredentials: true }
-      )
+      ))
       .then(({ data }) => {
         const token: string = data?.accessToken ?? data?.token ?? '';
         if (!token) throw new Error('Empty access token from refresh endpoint');

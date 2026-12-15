@@ -1,7 +1,8 @@
+import { useAuthStore } from '../../store/authStore';
 import { handleResponse } from './apiHelpers';
 import { BASE_URL, getHeaders } from '../baseUrl';
 
-const getAuthToken = () => localStorage.getItem('adminToken') || undefined;
+const getAuthToken = () => useAuthStore.getState().token || undefined;
 
 export const userApi = {
   getUsers: async () => {

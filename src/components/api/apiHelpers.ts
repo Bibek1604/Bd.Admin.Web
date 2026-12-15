@@ -1,3 +1,4 @@
+import { useAuthStore } from '../../store/authStore';
 /**
  * DEAD CODE — not imported by anything in the active module architecture.
  * The active API layer is src/api/ (axiosInstance, adminRoutes, baseUrl);
@@ -11,7 +12,7 @@
 import { BASE_URL, getHeaders } from '../baseUrl';
 import { rateLimiter } from '../../utils/rateLimiter';
 
-const getAuthToken = () => localStorage.getItem('adminToken') || undefined;
+const getAuthToken = () => useAuthStore.getState().token || undefined;
 
 export const extractApiErrorMessage = (payload: any): string => {
   const visited = new Set<any>();
