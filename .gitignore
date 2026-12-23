@@ -38,9 +38,6 @@ uploads/
 .idea/
 
 # OS
-.DS_Store
-Thumbs.db
-
 # Build artifacts
 *.zip
 build.out
