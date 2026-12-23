@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios'
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 
 /**
@@ -6,7 +7,10 @@ import { describe, test, expect, vi, beforeEach } from 'vitest'
  */
 
 const refresh = vi.fn()
-vi.mock('../api/sessionRefresh', () => ({ requestNewAccessToken: () => refresh() }))
+vi.mock('../api/sessionRefresh', async (original) => ({
+  ...(await original<typeof import('../api/sessionRefresh')>()),
+  requestNewAccessToken: () => refresh(),
+}))
 
 /** base64url JWT with the given exp (seconds). */
 const jwt = (payload: Record<string, unknown>) =>
@@ -88,6 +92,28 @@ describe('auth store startup', () => {
     expect(localStorage.getItem('adminToken')).toBeNull()
     expect(localStorage.getItem('adminSignedIn')).toBeNull()
     expect(sessionStorage.getItem('adminUser')).toBeNull()
+  })
+
+  test('REGRESSION: a refresh that never got an answer is tried again instead of signing out', async () => {
+    localStorage.setItem('adminSignedIn', '1')
+    const store = await loadStore()
+    refresh
+      .mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK'))
+      .mockResolvedValueOnce(jwt({ id: 'a1', exp: now() + 900 }))
+    await store.getState().restoreSession()
+    expect(store.getState()).toMatchObject({ isAuthenticated: true, isRestoring: false })
+  })
+
+  test('REGRESSION: signing out while the refresh is running stays signed out', async () => {
+    localStorage.setItem('adminSignedIn', '1')
+    const store = await loadStore()
+    refresh.mockImplementationOnce(async () => {
+      localStorage.clear() // the sign-out, in this tab or another one
+      return jwt({ id: 'a1', exp: now() + 900 })
+    })
+    await store.getState().restoreSession()
+    expect(store.getState()).toMatchObject({ isAuthenticated: false, isRestoring: false, token: null })
+    expect(localStorage.getItem('adminSignedIn')).toBeNull()
   })
 
   test('no stored token at all (signed out) does not try to restore', async () => {

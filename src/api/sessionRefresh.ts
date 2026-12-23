@@ -19,14 +19,46 @@ const acrossTabs = <T,>(fn: () => Promise<T>): Promise<T> => {
   return locks?.request ? (locks.request('bd-admin-auth-refresh', fn) as Promise<T>) : fn();
 };
 
+/**
+ * The refresh got no verdict: the network dropped, the page is closing, or the
+ * server itself failed. The session may be fine, so this must not sign out.
+ */
+export const isUnanswered = (error: unknown): boolean =>
+  axios.isAxiosError(error) && (!error.response || error.response.status >= 500);
+
+/**
+ * A page reloaded DURING a refresh never sees the reply, so the next page used
+ * to send the same, already spent cookie: a replay, which signed the user out.
+ * `keepalive` lets the browser finish that request and store the new cookie;
+ * the note left in localStorage tells the next page to give it time to.
+ */
+const REFRESH_STARTED_KEY = 'bd_admin_refresh_started';
+const INTERRUPTED_REFRESH_MS = 5000; // a server busy with a large import can take about 3 s
+
+const surviveReload = async <T,>(send: () => Promise<T>): Promise<T> => {
+  const age = Date.now() - Number(localStorage.getItem(REFRESH_STARTED_KEY));
+  if (age >= 0 && age < INTERRUPTED_REFRESH_MS) {
+    await new Promise((resolve) => setTimeout(resolve, INTERRUPTED_REFRESH_MS - age));
+  }
+  localStorage.setItem(REFRESH_STARTED_KEY, String(Date.now()));
+  try {
+    const result = await send();
+    localStorage.removeItem(REFRESH_STARTED_KEY);
+    return result;
+  } catch (error) {
+    if (!isUnanswered(error)) localStorage.removeItem(REFRESH_STARTED_KEY);
+    throw error;
+  }
+};
+
 export const requestNewAccessToken = (): Promise<string> => {
   if (!inFlight) {
-    inFlight = acrossTabs(() => axios
+    inFlight = acrossTabs(() => surviveReload(() => axios
       .post(
         `${BASE_URL}api/auth/refresh`,
         {},
-        { headers: { 'Content-Type': 'application/json' }, withCredentials: true }
-      ))
+        { headers: { 'Content-Type': 'application/json' }, withCredentials: true, adapter: 'fetch', fetchOptions: { keepalive: true } }
+      )))
       .then(({ data }) => {
         const token: string = data?.accessToken ?? data?.token ?? '';
         if (!token) throw new Error('Empty access token from refresh endpoint');

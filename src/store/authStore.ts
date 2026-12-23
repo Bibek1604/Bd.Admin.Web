@@ -3,7 +3,7 @@ import { clearServiceWorkerRuntime } from '../pwa/pwa';
 import axios from 'axios';
 import { BASE_URL } from '../api/baseUrl';
 import { decodeJWT } from '../utils/authUtils';
-import { requestNewAccessToken } from '../api/sessionRefresh';
+import { isUnanswered, requestNewAccessToken } from '../api/sessionRefresh';
 
 interface AuthState {
   token: string | null;
@@ -72,14 +72,19 @@ export const useAuthStore = create<AuthState>((set, get) => {
     isRestoring: wasSignedIn,
 
     restoreSession: async () => {
+      // The marker goes when the admin signs out, here or in another tab.
+      const signedOut = () => !hadLegacyToken && localStorage.getItem(SIGNED_IN_MARKER) !== '1';
       try {
         const token = await requestNewAccessToken();
+        if (signedOut()) throw new Error('Signed out during the refresh');
         const decoded = decodeJWT(token);
         const user = readStoredUser() ?? (decoded ? { id: decoded.id, email: decoded.email, role: decoded.role } : null);
         localStorage.setItem(SIGNED_IN_MARKER, '1');
         if (user) sessionStorage.setItem('adminUser', JSON.stringify(user));
         set({ token, user, isAuthenticated: true, isRestoring: false });
-      } catch {
+      } catch (error) {
+        // Keep waiting (the refresh spaces its own attempts) rather than sign out.
+        if (isUnanswered(error) && !signedOut()) return get().restoreSession();
         clearLocalAuth();
         set({ token: null, user: null, isAuthenticated: false, isRestoring: false });
       }
