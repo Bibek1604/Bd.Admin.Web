@@ -60,7 +60,7 @@ const Pagination: React.FC<PaginationProps> = ({
           <span className="text-slate-800">{total.toLocaleString()}</span>
         </span>
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Rows per page</span>
+          <span className="text-slate-500">Rows per page</span>
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -91,7 +91,7 @@ const Pagination: React.FC<PaginationProps> = ({
 
         {pages.map((p, i) =>
           p === 'gap' ? (
-            <span key={`gap-${i}`} className="select-none px-1.5 text-slate-300">
+            <span key={`gap-${i}`} className="select-none px-1.5 text-slate-400">
               …
             </span>
           ) : (
@@ -102,7 +102,7 @@ const Pagination: React.FC<PaginationProps> = ({
               aria-current={p === page ? 'page' : undefined}
               className={`flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center rounded-[var(--radius-control)] px-2.5 text-[13px] transition-colors ${
                 p === page
-                  ? 'bg-brand-600 font-medium text-white'
+                  ? 'bg-brand-700 font-medium text-white'
                   : 'border border-surface-200 bg-white text-slate-600 hover:bg-surface-50'
               }`}
             >

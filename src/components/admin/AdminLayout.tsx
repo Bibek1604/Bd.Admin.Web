@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Briefcase, BookOpen, Bell, UserCheck, LayoutDashboard, LogOut, Menu, X, ChevronLeft, ChevronRight, Users, ClipboardList, Globe, Inbox,
+  Briefcase, BookOpen, Bell, UserCheck, LayoutDashboard, LogOut, Menu, X, ChevronLeft, ChevronRight, Users, ClipboardList, Globe, Inbox, Calculator, RotateCcw,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { BrandLogo } from '../BrandLogo';
@@ -12,9 +12,9 @@ const NAV_ITEMS = [
   { to: '/overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/agents', label: 'Agents', icon: UserCheck },
   { to: '/companies', label: 'Companies', icon: Briefcase },
-  { to: '/calculator', label: 'Premium Calculator', icon: ClipboardList },
+  { to: '/calculator', label: 'Premium Calculator', icon: Calculator },
   { to: '/plans', label: 'LIC Plans', icon: BookOpen },
-  { to: '/policy-revival', label: 'Insurer Revival', icon: ClipboardList },
+  { to: '/policy-revival', label: 'Insurer Revival', icon: RotateCcw },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/clients/bulk-enrollment', label: 'Bulk Enrollment', icon: Users },
   { to: '/requests', label: 'Requests', icon: ClipboardList },
@@ -39,10 +39,10 @@ const AdminLayout: React.FC = () => {
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     [
-      'relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 pointer-coarse:min-h-11 text-sm transition-colors',
+      'relative flex h-9 pointer-coarse:h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
       isCollapsed ? 'justify-center' : '',
       isActive
-        ? 'bg-brand-50 font-medium text-brand-700'
+        ? 'bg-brand-50 text-brand-800'
         : 'text-slate-600 hover:bg-surface-100 hover:text-slate-900',
     ].join(' ');
 
@@ -61,12 +61,12 @@ const AdminLayout: React.FC = () => {
           ${isCollapsed ? 'w-20' : 'w-64'}
           ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className={`flex h-16 shrink-0 items-center border-b border-surface-200 ${isCollapsed ? 'justify-center px-0' : 'justify-between px-4'}`}>
-          {!isCollapsed && <BrandLogo className="h-8 w-auto max-w-36" />}
+        <div className={`flex h-16 shrink-0 items-center border-b border-surface-200 ${isCollapsed ? 'justify-center px-0' : 'justify-between pl-4 pr-3'}`}>
+          {!isCollapsed && <BrandLogo className="h-14 w-auto max-w-44" />}
           <div className="flex items-center">
             <button
               onClick={() => setIsCollapsed((v) => !v)}
-              className="hidden h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-slate-400 transition-colors hover:bg-surface-100 hover:text-slate-600 lg:flex"
+              className="hidden h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-slate-500 transition-colors hover:bg-surface-100 hover:text-slate-600 lg:flex"
               title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -74,7 +74,7 @@ const AdminLayout: React.FC = () => {
             </button>
             <button
               onClick={() => setIsSidebarOpen(false)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-slate-400 hover:text-slate-600 lg:hidden"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-slate-500 hover:text-slate-600 lg:hidden"
               aria-label="Close sidebar"
             >
               <X size={18} />
@@ -82,7 +82,7 @@ const AdminLayout: React.FC = () => {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3 custom-scrollbar">
+        <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto p-3 custom-scrollbar">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -91,7 +91,7 @@ const AdminLayout: React.FC = () => {
               title={isCollapsed ? item.label : undefined}
               onClick={() => setIsSidebarOpen(false)}
             >
-              <item.icon size={17} className="shrink-0" />
+              <item.icon size={18} aria-hidden="true" className="shrink-0" />
               {!isCollapsed && <span className="truncate">{item.label}</span>}
             </NavLink>
           ))}
@@ -100,10 +100,10 @@ const AdminLayout: React.FC = () => {
         <div className="shrink-0 border-t border-surface-200 p-3">
           <button
             onClick={signOut}
-            className={`flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 pointer-coarse:min-h-11 text-sm text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-700 ${isCollapsed ? 'justify-center' : ''}`}
+            className={`flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 pointer-coarse:min-h-11 text-sm font-medium text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-700 ${isCollapsed ? 'justify-center' : ''}`}
             title={isCollapsed ? 'Sign out' : undefined}
           >
-            <LogOut size={17} className="shrink-0" />
+            <LogOut size={18} aria-hidden="true" className="shrink-0" />
             {!isCollapsed && <span>Sign out</span>}
           </button>
         </div>
@@ -125,7 +125,7 @@ const AdminLayout: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <InstallAppButton />
             <span className="hidden text-sm text-slate-600 sm:block">{user?.username || 'Admin'}</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-medium text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-xs font-medium text-white">
               {(user?.username?.[0] || 'A').toUpperCase()}
             </span>
           </div>

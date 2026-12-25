@@ -68,7 +68,7 @@ const IosGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         aria-modal="true"
         aria-labelledby="ios-install-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
+        className="w-full max-w-md rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -83,14 +83,14 @@ const IosGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </button>
         </div>
         <ol className="space-y-3 text-[15px] leading-relaxed text-slate-700">
-          <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">1</span><span>Tap the <strong>Share</strong> button <ShareIcon /> in the browser toolbar.</span></li>
-          <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">2</span><span>Scroll down and tap <strong>Add to Home Screen</strong> <AddBoxIcon />.</span></li>
-          <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">3</span><span>Tap <strong>Add</strong>. Open {APP_NAME} from its new Home Screen icon.</span></li>
+          <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">1</span><span>Tap the <strong>Share</strong> button <ShareIcon /> in the browser toolbar.</span></li>
+          <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">2</span><span>Scroll down and tap <strong>Add to Home Screen</strong> <AddBoxIcon />.</span></li>
+          <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">3</span><span>Tap <strong>Add</strong>. Open {APP_NAME} from its new Home Screen icon.</span></li>
         </ol>
         <p className="mt-4 rounded-xl bg-surface-50 p-3 text-xs leading-relaxed text-slate-500">
           Use Safari. On iOS 16.4 and later, Chrome and Edge also show <strong>Add to Home Screen</strong> in their Share menu. You will need to sign in once inside the installed app.
         </p>
-        <button type="button" onClick={onClose} className="mt-5 min-h-12 w-full rounded-xl bg-brand-600 text-base font-semibold text-white hover:bg-brand-700">
+        <button type="button" onClick={onClose} className="mt-5 min-h-12 w-full rounded-xl bg-brand-700 text-base font-semibold text-white hover:bg-brand-800">
           Got it
         </button>
       </div>
@@ -130,7 +130,7 @@ export const PwaPrompts: React.FC = () => {
       {updateReady ? (
         <div role="status" className={bannerBase}>
           <p className="flex-1 text-sm text-slate-700">A new version of {APP_NAME} is available.</p>
-          <button type="button" onClick={applyUpdate} className="min-h-11 shrink-0 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+          <button type="button" onClick={applyUpdate} className="min-h-11 shrink-0 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">
             Reload
           </button>
         </div>
@@ -144,11 +144,11 @@ export const PwaPrompts: React.FC = () => {
           <button
             type="button"
             onClick={() => void promptInstall()}
-            className="min-h-11 shrink-0 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+            className="min-h-11 shrink-0 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
           >
             {ios ? 'How to' : 'Install'}
           </button>
-          <button type="button" onClick={dismiss} aria-label="Not now" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-surface-100 hover:text-slate-600">
+          <button type="button" onClick={dismiss} aria-label="Not now" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-surface-100 hover:text-slate-600">
             <CloseIcon />
           </button>
         </div>

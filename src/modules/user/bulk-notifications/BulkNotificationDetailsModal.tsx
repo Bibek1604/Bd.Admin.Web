@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../utils/format';
 import React from 'react';
 import { type BulkNotification } from './bulkNotificationsService';
 import AppModal, { DetailGroup, DetailRow } from '../../../components/ui/AppModal';
@@ -31,7 +32,7 @@ const BulkNotificationDetailsModal: React.FC<BulkNotificationDetailsModalProps> 
         <DetailGroup title="Details">
           <DetailRow
             label="Sent"
-            value={new Date(notification.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+            value={formatDateTime(notification.created_at)}
           />
           <DetailRow label="Sent by" value={notification.creator?.username} />
           {notification.target_type === 'SINGLE' && (

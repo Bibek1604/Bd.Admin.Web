@@ -31,7 +31,7 @@ describe('requestNewAccessToken', () => {
       expect(post).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(600)
       await expect(call).resolves.toBe('t')
-      expect(post.mock.calls[0][2]).toMatchObject({ fetchOptions: { keepalive: true } })
+      expect(post.mock.calls[0][2]).toMatchObject({ fetchOptions: { keepalive: true }, headers: { 'User-Agent': false } })
       expect(localStorage.getItem('bd_admin_refresh_started')).toBeNull()
     } finally {
       vi.useRealTimers()

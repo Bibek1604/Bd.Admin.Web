@@ -51,7 +51,7 @@ const Section: React.FC<{ icon: React.ReactNode; title: string; description: str
   <section className="panel p-5 sm:p-6">
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">{icon}</span>
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">{icon}</span>
         <div>
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>
           <p className="mt-0.5 text-sm text-slate-500">{description}</p>
@@ -163,6 +163,7 @@ const WebsitePage: React.FC = () => {
 
   return (
     <Page>
+      <div className="sticky -top-4 z-20 -mx-4 -mt-4 bg-surface-50 px-4 py-4 sm:-top-5 lg:-top-8 lg:-mt-8 lg:pt-8">
       <PageHeader
         title="Website"
         description="Branding, contact details, Help Center FAQs and job openings shown on the website, the user panel and this admin panel."
@@ -179,6 +180,7 @@ const WebsitePage: React.FC = () => {
           </>
         }
       />
+      </div>
 
       {notice && (
         <div
@@ -240,17 +242,17 @@ const WebsitePage: React.FC = () => {
             {draft.help_faqs.map((faq, i) => (
               <div key={faq.id || `new-faq-${i}`} className="rounded-[var(--radius-control)] border border-surface-200 p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-400">Question {i + 1}</span>
+                  <span className="text-xs font-medium text-slate-500">Question {i + 1}</span>
                   <div className="flex items-center gap-1">
                     <button type="button" aria-label={`Move question ${i + 1} up`} disabled={i === 0}
                       onClick={() => update((c) => ({ ...c, help_faqs: move(c.help_faqs, i, i - 1) }))}
-                      className="rounded p-1.5 text-slate-400 hover:bg-surface-100 hover:text-slate-700 disabled:opacity-30"><ArrowUp size={15} /></button>
+                      className="inline-flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-surface-100 hover:text-slate-900 disabled:opacity-40"><ArrowUp size={15} /></button>
                     <button type="button" aria-label={`Move question ${i + 1} down`} disabled={i === draft.help_faqs.length - 1}
                       onClick={() => update((c) => ({ ...c, help_faqs: move(c.help_faqs, i, i + 1) }))}
-                      className="rounded p-1.5 text-slate-400 hover:bg-surface-100 hover:text-slate-700 disabled:opacity-30"><ArrowDown size={15} /></button>
+                      className="inline-flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-surface-100 hover:text-slate-900 disabled:opacity-40"><ArrowDown size={15} /></button>
                     <button type="button" aria-label={`Remove question ${i + 1}`}
                       onClick={() => update((c) => ({ ...c, help_faqs: c.help_faqs.filter((_, idx) => idx !== i) }))}
-                      className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>
+                      className="inline-flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={15} /></button>
                   </div>
                 </div>
                 <div className="space-y-3">
@@ -293,7 +295,7 @@ const WebsitePage: React.FC = () => {
                   </label>
                   <button type="button" aria-label={`Remove job opening ${i + 1}`}
                     onClick={() => update((c) => ({ ...c, jobs: c.jobs.filter((_, idx) => idx !== i) }))}
-                    className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>
+                    className="inline-flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={15} /></button>
                 </div>
                 <ModalGrid>
                   <ModalField label="Job title" required error={err(`job.${i}.title`)}>

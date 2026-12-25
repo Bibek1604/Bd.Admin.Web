@@ -57,7 +57,10 @@ export const requestNewAccessToken = (): Promise<string> => {
       .post(
         `${BASE_URL}api/auth/refresh`,
         {},
-        { headers: { 'Content-Type': 'application/json' }, withCredentials: true, adapter: 'fetch', fetchOptions: { keepalive: true } }
+        // 'User-Agent': false stops axios' fetch adapter adding its own. Chrome ignores
+        // that header, but Firefox sends it and the server's CORS rules refuse it, so
+        // every page refresh in Firefox failed and left a blank screen.
+        { headers: { 'Content-Type': 'application/json', 'User-Agent': false }, withCredentials: true, adapter: 'fetch', fetchOptions: { keepalive: true } }
       )))
       .then(({ data }) => {
         const token: string = data?.accessToken ?? data?.token ?? '';

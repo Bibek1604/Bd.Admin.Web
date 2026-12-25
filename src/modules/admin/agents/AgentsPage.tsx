@@ -87,8 +87,8 @@ const AgentsPage: React.FC = () => {
         />
       ),
     },
-    { header: 'Username', cell: (a) => <span className="text-slate-600">{a.username}</span>, hideBelowLg: true },
-    { header: 'Company', cell: (a) => a.company_name || <span className="text-slate-400">Unassigned</span>, hideBelowLg: true },
+    { header: 'Username', cell: (a) => <span className="whitespace-nowrap text-slate-600">{a.username}</span>, hideBelowWide: true },
+    { header: 'Company', cell: (a) => a.company_name || <span className="text-slate-500">Unassigned</span>, hideBelowLg: true },
     { header: 'Clients', cell: (a) => <span className="tabular-nums">{a.num_clients ?? 0}</span>, hideBelowLg: true },
     {
       header: 'Status',
@@ -103,13 +103,10 @@ const AgentsPage: React.FC = () => {
       align: 'right',
       cell: (a) => (
         <div className="flex items-center justify-end gap-0.5">
+          <Button size="sm" variant="outline" className="mr-1 whitespace-nowrap" onClick={() => navigate(`/clients/bulk-enrollment?agentId=${encodeURIComponent(a.id)}`)} aria-label="Bulk upload clients" title="Add many clients for this agent from a file">
+            <UploadCloud size={15} aria-hidden="true" /> Upload
+          </Button>
           <RowAction label="View details" onClick={() => openModal('details', a)}><Eye size={15} /></RowAction>
-          <RowAction
-            label="Bulk upload clients"
-            onClick={() => navigate(`/clients/bulk-enrollment?agentId=${encodeURIComponent(a.id)}`)}
-          >
-            <UploadCloud size={15} />
-          </RowAction>
           <RowAction label="Send alert" onClick={() => { setSelectedAgent(a); setIsAlertOpen(true); }}><MessageSquare size={15} /></RowAction>
           <RowAction label="Edit agent" onClick={() => openModal('edit', a)}><Pencil size={15} /></RowAction>
           <RowAction label="Delete agent" danger onClick={() => handleDelete(a)}><Trash2 size={15} /></RowAction>
@@ -161,7 +158,7 @@ const AgentsPage: React.FC = () => {
         />
       ) : (
         <>
-          <DataTable columns={columns} rows={pg.pageItems} rowKey={(a) => String(a.id)} />
+          <DataTable columns={columns} rows={pg.pageItems} rowKey={(a) => String(a.id)} onRowClick={(a) => openModal('details', a)} />
           <Pagination
             page={pg.page}
             pageSize={pg.pageSize}

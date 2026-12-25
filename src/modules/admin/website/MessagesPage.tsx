@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../utils/format';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Inbox, Mail, RefreshCcw, RotateCcw, X } from 'lucide-react';
 import Pagination from '../../../components/ui/Pagination';
@@ -9,13 +10,6 @@ import { EmptyState, ErrorState, LoadingState, Page, PageHeader, Toolbar, Toolba
 import { DetailRow } from '../../../components/ui/AppModal';
 import { DEFAULT_PAGE_SIZE } from '../../../hooks/usePagination';
 import { websiteService, SUBJECT_LABELS, type ContactMessage, type MessageStatus } from './websiteService';
-
-const formatDateTime = (value: string | null | undefined) => {
-  if (!value) return '-';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '-';
-  return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-};
 
 /** Messages visitors send from the public Contact page. */
 const MessagesPage: React.FC = () => {

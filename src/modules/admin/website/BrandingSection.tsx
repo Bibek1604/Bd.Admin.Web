@@ -122,7 +122,7 @@ const BrandingSection: React.FC<Props> = ({ branding, errors, onTextChange, onIm
                   onError={(e) => { (e.currentTarget as HTMLImageElement).src = a.fallback; }}
                 />
               </div>
-              <p className="mt-2 text-xs text-slate-400">{custom ? 'Uploaded image' : 'Default image'}</p>
+              <p className="mt-2 text-xs text-slate-500">{custom ? 'Uploaded image' : 'Default image'}</p>
               <input
                 ref={(el) => { inputs.current[a.key] = el; }}
                 type="file"

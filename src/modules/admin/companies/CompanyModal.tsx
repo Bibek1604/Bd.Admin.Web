@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/format';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import type { Company, CreateCompanyData } from './companyService';
 import AppModal, { ModalField, ModalGrid, ModalInput, ModalSelect, DetailRow, DetailGroup } from '../../../components/ui/AppModal';
@@ -212,7 +213,7 @@ const CompanyModal: React.FC<ModalProps> = ({ isOpen, onClose, onSubmit, company
             />
             <DetailRow
               label="Added"
-              value={company.created_at ? new Date(company.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'}
+              value={company.created_at ? formatDate(company.created_at) : '-'}
               icon={<Calendar size={16} />}
             />
           </DetailGroup>
@@ -243,7 +244,7 @@ const CompanyModal: React.FC<ModalProps> = ({ isOpen, onClose, onSubmit, company
                   <img src={imagePreview} alt="Company logo" className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className="w-16 h-16 rounded-xl bg-surface-100 flex items-center justify-center text-slate-300 shrink-0">
+                <div className="w-16 h-16 rounded-xl bg-surface-100 flex items-center justify-center text-slate-400 shrink-0">
                   <ImageIcon size={20} />
                 </div>
               )}
@@ -259,7 +260,7 @@ const CompanyModal: React.FC<ModalProps> = ({ isOpen, onClose, onSubmit, company
               </div>
             </div>
             {errors.image && (
-              <p className="mt-1.5 flex items-center gap-1 text-xs text-rose-600">
+              <p className="mt-1.5 flex items-center gap-1 text-xs text-rose-700">
                 <AlertCircle size={12} /> {errors.image}
               </p>
             )}
@@ -277,7 +278,7 @@ const CompanyModal: React.FC<ModalProps> = ({ isOpen, onClose, onSubmit, company
                 onBlur={() => touch('name')}
               />
               {touched.name && errors.name && (
-                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-600">
+                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-700">
                   <AlertCircle size={12} /> {errors.name}
                 </p>
               )}
@@ -294,7 +295,7 @@ const CompanyModal: React.FC<ModalProps> = ({ isOpen, onClose, onSubmit, company
                 onBlur={() => touch('email')}
               />
               {touched.email && errors.email && (
-                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-600">
+                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-700">
                   <AlertCircle size={12} /> {errors.email}
                 </p>
               )}
@@ -311,7 +312,7 @@ const CompanyModal: React.FC<ModalProps> = ({ isOpen, onClose, onSubmit, company
                 onBlur={() => touch('phone_number')}
               />
               {touched.phone_number && errors.phone_number && (
-                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-600">
+                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-700">
                   <AlertCircle size={12} /> {errors.phone_number}
                 </p>
               )}
@@ -333,7 +334,7 @@ const CompanyModal: React.FC<ModalProps> = ({ isOpen, onClose, onSubmit, company
                 onBlur={() => touch('address')}
               />
               {touched.address && errors.address && (
-                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-600">
+                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-rose-700">
                   <AlertCircle size={12} /> {errors.address}
                 </p>
               )}

@@ -121,7 +121,7 @@ const AppModal: React.FC<AppModalProps> = ({
             type="button"
             onClick={requestClose}
             disabled={loading}
-            className="-mr-1.5 inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className="-mr-1.5 inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
             aria-label="Close"
           >
             <X size={20} />
@@ -155,7 +155,7 @@ const AppModal: React.FC<AppModalProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex h-10 pointer-coarse:h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-brand-600 px-5 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-60 sm:w-auto"
+                  className="flex h-10 pointer-coarse:h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-brand-700 px-5 text-sm font-medium text-white transition-colors hover:bg-brand-800 disabled:opacity-60 sm:w-auto"
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">
@@ -228,16 +228,16 @@ export const ModalField: React.FC<{ label: string; children: React.ReactNode; fu
 
   return (
     <div className={`flex flex-col ${fullWidth ? 'col-span-full' : ''}`}>
-      {/* Sentence case at 13px/500 — the old uppercase 10px/900 labels were
+      {/* Sentence case at 13px/500 — the old 10px/900 labels were
           louder than the values they described. */}
       <label htmlFor={controlId} className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-slate-700">
         {icon}
         {label}
-        {required && <span aria-hidden="true" className="leading-none text-rose-500">*</span>}
+        {required && <span aria-hidden="true" className="leading-none text-rose-700">*</span>}
       </label>
       {control}
       {error && (
-        <p id={errorId} role="alert" className="mt-1.5 flex items-center gap-1 text-xs text-rose-600">
+        <p id={errorId} role="alert" className="mt-1.5 flex items-center gap-1 text-xs text-rose-700">
           <AlertCircle size={12} aria-hidden="true" /> {error}
         </p>
       )}
@@ -248,7 +248,7 @@ export const ModalField: React.FC<{ label: string; children: React.ReactNode; fu
 export const DetailRow: React.FC<{ label: string; value?: React.ReactNode; icon?: React.ReactNode; accent?: string }> = ({ label, value }) => (
   <div className="flex flex-col gap-0.5 border-b border-surface-200 py-3 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-4">
     <div className="text-[13px] text-slate-500 sm:w-44 sm:shrink-0">{label}</div>
-    <div className="text-sm text-slate-800">{value || <span className="text-slate-400">Not provided</span>}</div>
+    <div className="text-sm text-slate-800">{value || <span className="text-slate-500">Not provided</span>}</div>
   </div>
 );
 
@@ -267,16 +267,15 @@ export const ModalInput: React.FC<ModalInputProps> = ({ error, className, type, 
   const ac = autoComplete ?? (isPassword ? 'new-password' : 'off');
   const noMax = ['number', 'date', 'time', 'datetime-local', 'month', 'week', 'color', 'range', 'file', 'checkbox', 'radio', 'url'].includes(type || '');
   const max = maxLength ?? (noMax ? undefined : 256);
-  const cls = `w-full rounded-[var(--radius-control)] border bg-surface-50 px-3 py-2.5 pointer-coarse:py-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-50 ${error ? 'border-rose-400 bg-rose-50 focus:border-rose-500' : 'border-surface-200 focus:border-brand-500'} ${isPassword ? 'pr-11' : ''} ${className || ''}`;
+  const cls = `w-full rounded-[var(--radius-control)] border bg-white px-3 py-2.5 pointer-coarse:py-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-500 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-50 ${error ? 'border-rose-400 bg-rose-50 focus:border-rose-500' : 'border-surface-300 focus:border-brand-700'} ${isPassword ? 'pr-11' : ''} ${className || ''}`;
   if (!isPassword) return <input {...props} type={resolvedType} autoComplete={ac} maxLength={max} className={cls} />;
   return (
     <div className="relative">
       <input {...props} type={resolvedType} autoComplete={ac} maxLength={max} className={cls} />
       <button
         type="button"
-        tabIndex={-1}
         onClick={() => setReveal(v => !v)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 pointer-coarse:right-0 pointer-coarse:flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center text-slate-400 transition-colors hover:text-slate-600"
+        className="absolute right-3 top-1/2 -translate-y-1/2 pointer-coarse:right-0 pointer-coarse:flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center text-slate-500 transition-colors hover:text-slate-600"
         aria-label={reveal ? 'Hide password' : 'Show password'}
       >
         {reveal ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -290,7 +289,7 @@ export const ModalSelect: React.FC<ModalSelectProps> = ({ children, error, class
   <select
     {...props}
     title={props.title || props['aria-label'] || 'Select option'}
-    className={`w-full rounded-[var(--radius-control)] border bg-surface-50 px-3 py-2.5 pointer-coarse:py-3 pointer-coarse:min-h-11 text-sm text-slate-700 outline-none transition-colors focus:bg-white disabled:cursor-not-allowed disabled:bg-surface-100 disabled:text-slate-400 ${error ? 'border-rose-400 bg-rose-50 focus:border-rose-500' : 'border-surface-200 focus:border-brand-500'} ${className || ''}`}
+    className={`w-full rounded-[var(--radius-control)] border bg-white px-3 py-2.5 pointer-coarse:py-3 pointer-coarse:min-h-11 text-sm text-slate-700 outline-none transition-colors focus:bg-white disabled:cursor-not-allowed disabled:bg-surface-100 disabled:text-slate-500 ${error ? 'border-rose-400 bg-rose-50 focus:border-rose-500' : 'border-surface-300 focus:border-brand-700'} ${className || ''}`}
   >
     {children}
   </select>
@@ -301,7 +300,7 @@ export const ModalTextarea: React.FC<ModalTextareaProps> = ({ error, className, 
   <textarea
     {...props}
     maxLength={maxLength ?? 5000}
-    className={`w-full resize-none rounded-[var(--radius-control)] border bg-surface-50 px-3 py-2.5 pointer-coarse:py-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-50 ${error ? 'border-rose-400 bg-rose-50 focus:border-rose-500' : 'border-surface-200 focus:border-brand-500'} ${className || ''}`}
+    className={`w-full resize-none rounded-[var(--radius-control)] border bg-white px-3 py-2.5 pointer-coarse:py-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-500 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-50 ${error ? 'border-rose-400 bg-rose-50 focus:border-rose-500' : 'border-surface-300 focus:border-brand-700'} ${className || ''}`}
   />
 );
 

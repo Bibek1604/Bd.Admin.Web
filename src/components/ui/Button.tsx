@@ -7,11 +7,11 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean;
 }
 
-// Weight caps at 500: Poppins 600+ on a filled button reads as shouting.
+// brand-700, not 600: white on brand-600 is 3.3:1, under the readable 4.5:1.
 const variants: Record<string, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800',
   secondary: 'bg-surface-100 text-slate-700 hover:bg-surface-200',
-  outline: 'border border-surface-200 bg-white text-slate-700 hover:bg-surface-50',
+  outline: 'border border-surface-300 bg-white text-slate-700 hover:bg-surface-50',
   ghost: 'bg-transparent text-slate-600 hover:bg-surface-100',
   danger: 'bg-rose-600 text-white hover:bg-rose-700',
 };
@@ -34,7 +34,6 @@ export const Button: React.FC<ButtonProps> = ({
   <button
     className={cn(
       'inline-flex items-center justify-center rounded-[var(--radius-control)] font-medium transition-colors',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30',
       'disabled:cursor-not-allowed disabled:opacity-60',
       variants[variant],
       sizes[size],

@@ -7,6 +7,7 @@ import Button from '../../../components/ui/Button';
 import DataTable, { Monogram, PrimaryCell, RowAction, type Column } from '../../../components/ui/DataTable';
 import { EmptyState, ErrorNotice, ErrorState, LoadingState, Page, PageHeader, Toolbar, ToolbarSelect } from '../../../components/ui/Page';
 import { extractMessage } from '../../../utils/formErrors';
+import { formatDate } from '../../../utils/format';
 import { usePagination } from '../../../hooks/usePagination';
 import { useCompanies } from './useCompanies';
 import CompanyModal from './CompanyModal';
@@ -84,13 +85,10 @@ const CompaniesPage: React.FC = () => {
         />
       ),
     },
-    { header: 'Phone', cell: (c) => c.phone_number || <span className="text-slate-400">-</span>, hideBelowLg: true },
+    { header: 'Phone', cell: (c) => c.phone_number || <span className="text-slate-500">-</span>, hideBelowLg: true },
     {
       header: 'Added',
-      cell: (c) =>
-        c.created_at
-          ? new Date(c.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-          : '-',
+      cell: (c) => <span className="whitespace-nowrap">{formatDate(c.created_at)}</span>,
       hideBelowLg: true,
     },
     {
@@ -157,7 +155,7 @@ const CompaniesPage: React.FC = () => {
         />
       ) : (
         <>
-          <DataTable columns={columns} rows={pg.pageItems} rowKey={(c) => String(c.id)} />
+          <DataTable columns={columns} rows={pg.pageItems} rowKey={(c) => String(c.id)} onRowClick={(c) => openModal('details', c)} />
           <Pagination
             page={pg.page}
             pageSize={pg.pageSize}

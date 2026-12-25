@@ -3,24 +3,24 @@ import { Check, ClipboardList, RefreshCcw, X } from 'lucide-react';
 import Pagination from '../../../components/ui/Pagination';
 import Badge from '../../../components/ui/Badge';
 import Button from '../../../components/ui/Button';
-import DataTable, { PrimaryCell, RowAction, type Column } from '../../../components/ui/DataTable';
-import { EmptyState, ErrorState, LoadingState, Page, PageHeader, Toolbar, ToolbarSelect } from '../../../components/ui/Page';
+import DataTable, { type Column } from '../../../components/ui/DataTable';
+import { EmptyState, ErrorNotice, ErrorState, LoadingState, Page, PageHeader, SuccessNotice, Toolbar, ToolbarSelect } from '../../../components/ui/Page';
 import { DEFAULT_PAGE_SIZE } from '../../../hooks/usePagination';
+import { formatDateTime } from '../../../utils/format';
 import { useRequests } from './useRequests';
 import { type AgentRequest, type RequestStatus } from './requestsService';
 import { useConfirm } from '../../../components/ui/ConfirmDialog';
+
+/** "23 Dec 2026, 14:54", with the time on its own line so the table fits a small laptop. */
+const SubmittedAt: React.FC<{ value: unknown }> = ({ value }) => {
+  const [date, time] = formatDateTime(value).split(', ');
+  return <><span className="whitespace-nowrap">{date}{time && ','}</span>{time && <> <span className="block">{time}</span></>}</>;
+};
 
 const STATUS_BADGE: Record<RequestStatus, { label: string; variant: 'warning' | 'success' | 'error' }> = {
   PENDING: { label: 'Pending', variant: 'warning' },
   APPROVED: { label: 'Approved', variant: 'success' },
   REJECTED: { label: 'Rejected', variant: 'error' },
-};
-
-const formatDateTime = (value: string | null | undefined) => {
-  if (!value) return '-';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '-';
-  return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 };
 
 type Notice = { kind: 'success' | 'error'; text: string } | null;
@@ -81,14 +81,15 @@ const RequestsPage: React.FC = () => {
     {
       header: 'Name',
       cell: (r) => (
-        <div className="max-w-[16rem]">
-          <PrimaryCell title={r.name} subtitle={r.agent?.full_name ? `Agent: ${r.agent.full_name}` : undefined} />
+        <div className="max-w-[16rem] break-words">
+          <p className="font-medium text-slate-900">{r.name}</p>
+          {r.agent?.full_name && <p className="text-xs text-slate-600">Agent: {r.agent.full_name}</p>}
         </div>
       ),
     },
-    { header: 'Email', cell: (r) => (r.email ? <span className="break-all">{r.email}</span> : <span className="text-slate-400">-</span>) },
+    { header: 'Email', cell: (r) => (r.email ? <span className="block max-w-[18rem] break-words">{r.email.split('@')[0]}<wbr />{r.email.slice(r.email.split('@')[0].length)}</span> : <span className="text-slate-500">-</span>) },
     { header: 'Phone', cell: (r) => r.phone },
-    { header: 'Submitted', cell: (r) => formatDateTime(r.created_at), hideBelowLg: true },
+    { header: 'Submitted', cell: (r) => <SubmittedAt value={r.created_at} />, hideBelowLg: true },
     {
       header: 'Status',
       cell: (r) => {
@@ -97,8 +98,8 @@ const RequestsPage: React.FC = () => {
           <div className="flex flex-col items-start gap-1">
             <Badge variant={badge.variant} dot>{badge.label}</Badge>
             {r.status !== 'PENDING' && r.reviewed_at && (
-              <span className="text-xs text-slate-400">
-                {formatDateTime(r.reviewed_at)}{r.reviewer?.username ? ` · ${r.reviewer.username}` : ''}
+              <span className="text-xs text-slate-600">
+                {formatDateTime(r.reviewed_at)}{r.reviewer?.username ? ` by ${r.reviewer.username}` : ''}
               </span>
             )}
           </div>
@@ -110,26 +111,16 @@ const RequestsPage: React.FC = () => {
       align: 'right',
       cell: (r) =>
         r.status === 'PENDING' ? (
-          <div className="flex items-center justify-end gap-0.5">
-            <RowAction
-              label="Approve request"
-              disabled={busyId === r.id}
-              onClick={() => handleDecision(r, 'approve')}
-              className="hover:bg-brand-50 hover:text-brand-700"
-            >
-              <Check size={16} />
-            </RowAction>
-            <RowAction
-              label="Reject request"
-              danger
-              disabled={busyId === r.id}
-              onClick={() => handleDecision(r, 'reject')}
-            >
-              <X size={16} />
-            </RowAction>
+          <div className="flex items-center justify-end gap-1">
+            <Button size="sm" variant="outline" aria-label="Approve request" disabled={busyId === r.id} onClick={() => handleDecision(r, 'approve')}>
+              <Check size={15} aria-hidden="true" className="text-brand-700" /> Approve
+            </Button>
+            <Button size="sm" variant="ghost" aria-label="Reject request" disabled={busyId === r.id} onClick={() => handleDecision(r, 'reject')}>
+              <X size={15} aria-hidden="true" className="text-rose-700" /> Reject
+            </Button>
           </div>
         ) : (
-          <span className="text-xs text-slate-400">-</span>
+          <span className="text-sm text-slate-600">Done</span>
         ),
     },
   ];
@@ -161,21 +152,9 @@ const RequestsPage: React.FC = () => {
         </ToolbarSelect>
       </Toolbar>
 
-      {notice && (
-        <div
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-          className={`flex items-start justify-between gap-3 rounded-[var(--radius-control)] border px-4 py-3 text-sm ${
-            notice.kind === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-700'
-              : 'border-brand-100 bg-brand-50 text-brand-700'
-          }`}
-        >
-          <span>{notice.text}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
-            <X size={15} />
-          </button>
-        </div>
-      )}
+      {notice && (notice.kind === 'error'
+        ? <ErrorNotice message={notice.text} onDismiss={() => setNotice(null)} />
+        : <SuccessNotice message={notice.text} onDismiss={() => setNotice(null)} />)}
 
       {error ? (
         <ErrorState title="Couldn't load requests" message={error} onRetry={refetch} />

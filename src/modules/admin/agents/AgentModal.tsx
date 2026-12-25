@@ -133,7 +133,7 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, onSubmit, agen
       loading={loading} submitLabel={mode === 'create' ? 'Create agent' : 'Save changes'}
     >
       {error && mode !== 'details' && (
-        <div className="mb-5 rounded-[var(--radius-control)] border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-700">
+        <div role="alert" className="mb-5 rounded-[var(--radius-control)] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
           {error}
         </div>
       )}
@@ -162,13 +162,13 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, onSubmit, agen
             <DetailRow label="Phone" value={agent.phone_number} />
           </DetailGroup>
           <DetailGroup title="Profile">
-            <DetailRow label="Specialisation" value={agent.agent_profile?.specialization} />
+            <DetailRow label="Designation" value={agent.agent_profile?.specialization} />
             <DetailRow label="Branch / Division" value={agent.agent_profile?.branch_division} />
             <DetailRow label="Qualification" value={agent.agent_profile?.qualification} />
             <DetailRow label="Short bio" value={agent.agent_profile?.short_bio} />
           </DetailGroup>
-          <DetailGroup title="Credentials">
-            <DetailRow label="License number" value={agent.agent_profile?.license_number || '-'} />
+          <DetailGroup title="License">
+            <DetailRow label="License number" value={agent.agent_profile?.license_number} />
           </DetailGroup>
         </div>
       ) : (
@@ -183,15 +183,15 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, onSubmit, agen
           </ModalField>
           <ModalField label="First name" required error={fieldErrors.first_name}>
             <ModalInput disabled={mode === 'details'} type="text" value={formData.first_name} required error={!!fieldErrors.first_name}
-              onChange={e => setFormData({ ...formData, first_name: e.target.value })} placeholder="John" />
+              onChange={e => setFormData({ ...formData, first_name: e.target.value })} placeholder="e.g. Ram" />
           </ModalField>
           <ModalField label="Last name" required error={fieldErrors.last_name}>
             <ModalInput disabled={mode === 'details'} type="text" value={formData.last_name} required error={!!fieldErrors.last_name}
-              onChange={e => setFormData({ ...formData, last_name: e.target.value })} placeholder="Doe" />
+              onChange={e => setFormData({ ...formData, last_name: e.target.value })} placeholder="e.g. Shrestha" />
           </ModalField>
           <ModalField label="Phone">
             <ModalInput disabled={mode === 'details'} type="text" value={formData.phone_number}
-              onChange={e => setFormData({ ...formData, phone_number: e.target.value })} placeholder="+977 98XXXXXXXX" />
+              onChange={e => setFormData({ ...formData, phone_number: e.target.value })} placeholder="98XXXXXXXX" />
           </ModalField>
           <ModalField label="Company" required={mode === 'create'} error={fieldErrors.company}>
             <ModalSelect
@@ -207,7 +207,7 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, onSubmit, agen
               ))}
             </ModalSelect>
             {mode === 'create' && companies.length === 0 && (
-              <p className="mt-1.5 text-xs text-amber-600">No companies found. Create a company first.</p>
+              <p className="mt-1.5 text-xs text-amber-700">No companies found. Create a company first.</p>
             )}
           </ModalField>
           <ModalField label="Status">
@@ -217,7 +217,7 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, onSubmit, agen
               <option value="inactive">Inactive</option>
             </ModalSelect>
           </ModalField>
-          <ModalField label="Specialisation">
+          <ModalField label="Designation">
             <ModalInput disabled={mode === 'details'} type="text" value={formData.position_designation}
               onChange={e => setFormData({ ...formData, position_designation: e.target.value })} placeholder="e.g. Senior Agent" />
           </ModalField>
@@ -227,7 +227,7 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, onSubmit, agen
           </ModalField>
           <ModalField label="Qualification">
             <ModalInput disabled={mode === 'details'} type="text" value={formData.qualification}
-              onChange={e => setFormData({ ...formData, qualification: e.target.value })} placeholder="e.g. BBA, IRDAI Certified" />
+              onChange={e => setFormData({ ...formData, qualification: e.target.value })} placeholder="e.g. BBS, MBA" />
           </ModalField>
           <ModalField label="Short bio">
             <ModalInput disabled={mode === 'details'} type="text" value={formData.short_bio}
@@ -241,9 +241,8 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, onSubmit, agen
               type="password"
               value={formData.password}
               onChange={e => setFormData({ ...formData, password: e.target.value })}
-              placeholder={PASSWORD_POLICY_HINT}
             />
-            {mode === 'edit' && <p className="mt-1.5 text-xs text-slate-500">Leave blank to keep the current password.</p>}
+            <p className="mt-1.5 text-xs text-slate-600">{mode === 'edit' && 'Leave blank to keep the current password. '}{PASSWORD_POLICY_HINT}.</p>
           </ModalField>
         </ModalGrid>
       )}

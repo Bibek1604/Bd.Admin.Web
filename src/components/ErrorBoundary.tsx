@@ -36,7 +36,7 @@ class ErrorBoundary extends React.Component<Props, State> {
     return (
       <div role="alert" className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
-          <h1 className="text-lg font-bold text-slate-900">
+          <h1 className="text-lg font-semibold text-slate-900">
             {stale ? 'A new version is available' : 'Something went wrong'}
           </h1>
           <p className="mt-2 text-sm text-slate-600">

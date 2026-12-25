@@ -38,18 +38,18 @@ export const useConfirm = () => {
 const TONES: Record<ConfirmTone, { icon: React.ReactNode; iconClass: string; button: string }> = {
   danger: {
     icon: <AlertTriangle size={20} />,
-    iconClass: 'bg-rose-50 text-rose-600',
+    iconClass: 'bg-rose-50 text-rose-700',
     button: 'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500/30',
   },
   success: {
     icon: <CheckCircle2 size={20} />,
-    iconClass: 'bg-brand-50 text-brand-600',
-    button: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-500/30',
+    iconClass: 'bg-brand-50 text-brand-700',
+    button: 'bg-brand-700 text-white hover:bg-brand-800 focus-visible:ring-brand-500/30',
   },
   primary: {
     icon: <HelpCircle size={20} />,
     iconClass: 'bg-blue-50 text-blue-600',
-    button: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-500/30',
+    button: 'bg-brand-700 text-white hover:bg-brand-800 focus-visible:ring-brand-500/30',
   },
 };
 
@@ -136,7 +136,7 @@ const ConfirmDialogView: React.FC<{ options: ConfirmOptions; onSettle: (ok: bool
           onClick={() => onSettle(false)}
           aria-label="Close"
           tabIndex={-1}
-          className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+          className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
         >
           <X size={18} />
         </button>
@@ -154,7 +154,7 @@ const ConfirmDialogView: React.FC<{ options: ConfirmOptions; onSettle: (ok: bool
             {details.map((row) => (
               <div key={row.label} className="flex gap-4 px-3 py-2">
                 <dt className="w-20 shrink-0 text-slate-500">{row.label}</dt>
-                <dd className="min-w-0 break-words text-slate-800">{row.value || <span className="text-slate-400">-</span>}</dd>
+                <dd className="min-w-0 break-words text-slate-800">{row.value || <span className="text-slate-500">-</span>}</dd>
               </div>
             ))}
           </dl>

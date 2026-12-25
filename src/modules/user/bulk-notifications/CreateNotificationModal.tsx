@@ -75,7 +75,7 @@ const CreateNotificationModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }
       subtitle="Send a message to your agents."
       accentColor="sky" mode="create" onSubmit={handleSubmit}
       loading={loading} submitLabel="Send"
-      footer={<div className="flex items-center gap-2 text-xs font-bold text-slate-400"><Bell size={14} /> Communications System</div>}
+      footer={<div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><Bell size={14} /> Communications System</div>}
       maxWidth="max-w-xl"
     >
       {error && (

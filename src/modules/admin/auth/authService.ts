@@ -42,9 +42,11 @@ export interface AgentAuthResponse {
 }
 
 const getSafeErrorMessage = (status?: number): string => {
-  if (status === 401 || status === 403) return 'Invalid credentials. Please try again.';
-  if (status === 400) return 'Please check your input and try again.';
-  if (status === 500) return 'Server error. Please try again later.';
+  if (status === 401 || status === 403) return 'The email or password is incorrect. Check both and try again.';
+  if (status === 400) return 'Please check your email and password and try again.';
+  if (status === 429) return 'Too many attempts. Wait a few minutes, then try again.';
+  if (status === 500) return 'The server had a problem. Please try again in a few minutes.';
+  if (status === undefined) return 'Could not reach the server. Check your internet connection and try again.';
   return 'An error occurred. Please try again.';
 };
 

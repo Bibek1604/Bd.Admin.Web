@@ -20,11 +20,11 @@ const CompanyCard: React.FC<CompanyCardProps> = ({ company, onClick }) => {
           {company.image ? (
             <img loading="lazy" decoding="async" src={resolveImage(company.image)} alt={company.name} className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-cyan-500 text-white text-lg font-bold">{company.name.charAt(0)}</div>
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-cyan-500 text-white text-lg font-semibold">{company.name.charAt(0)}</div>
           )}
         </div>
 
-        <div className={`px-3 py-1 rounded-full text-xs font-bold ${isOnline ? 'bg-success-light text-success-dark' : 'bg-error-light text-error'}`}>
+        <div className={`px-3 py-1 rounded-full text-xs font-semibold ${isOnline ? 'bg-success-light text-success-dark' : 'bg-error-light text-error'}`}>
           {company.status}
         </div>
       </div>
@@ -34,12 +34,12 @@ const CompanyCard: React.FC<CompanyCardProps> = ({ company, onClick }) => {
         <p className="text-sm text-slate-500">{company.email}</p>
 
         <div className="flex items-center gap-2 mt-3 text-[13px] text-slate-600">
-          <span className="text-[11px] text-slate-400 uppercase tracking-wider">ID:</span>
+          <span className="text-xs text-slate-500">ID:</span>
           <span className="font-medium">{company.id}</span>
         </div>
 
         <div className="mt-auto pt-3 border-t border-surface-100 flex items-center justify-between">
-          <div className="text-[11px] text-slate-400">Joined</div>
+          <div className="text-xs text-slate-500">Joined</div>
           <div className="text-sm font-semibold text-slate-800">{new Date(company.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
         </div>
       </div>

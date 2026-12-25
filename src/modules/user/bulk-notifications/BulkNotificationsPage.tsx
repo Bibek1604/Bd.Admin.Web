@@ -5,6 +5,7 @@ import Badge from '../../../components/ui/Badge';
 import Button from '../../../components/ui/Button';
 import DataTable, { PrimaryCell, RowAction, type Column } from '../../../components/ui/DataTable';
 import { EmptyState, ErrorState, LoadingState, Page, PageHeader, Toolbar, ToolbarSelect } from '../../../components/ui/Page';
+import { formatDate } from '../../../utils/format';
 import { usePagination } from '../../../hooks/usePagination';
 import { useBulkNotifications } from './useBulkNotifications';
 import { type BulkNotification } from './bulkNotificationsService';
@@ -58,13 +59,12 @@ const BulkNotificationsPage: React.FC = () => {
     },
     {
       header: 'Sent by',
-      cell: (n) => n.creator?.username || <span className="text-slate-400">-</span>,
+      cell: (n) => n.creator?.username || <span className="text-slate-500">-</span>,
       hideBelowLg: true,
     },
     {
       header: 'Sent',
-      cell: (n) =>
-        new Date(n.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      cell: (n) => <span className="whitespace-nowrap">{formatDate(n.created_at)}</span>,
       hideBelowLg: true,
     },
     {
@@ -83,7 +83,7 @@ const BulkNotificationsPage: React.FC = () => {
     <Page>
       <PageHeader
         title="Notifications"
-        description="Broadcasts sent to your agents."
+        description="Messages you have sent to your agents."
         actions={
           <Button onClick={() => setIsCreateOpen(true)}>
             <Plus size={16} /> New notification
@@ -112,7 +112,7 @@ const BulkNotificationsPage: React.FC = () => {
           title={allCount === 0 ? 'No notifications yet' : 'No matching notifications'}
           description={
             allCount === 0
-              ? 'Send a broadcast to reach all of your agents at once.'
+              ? 'Send a message to one agent or to all of them at once.'
               : 'Try a different search term or audience filter.'
           }
           action={allCount === 0 ? <Button onClick={() => setIsCreateOpen(true)}><Plus size={16} /> New notification</Button> : undefined}

@@ -63,14 +63,13 @@ const PlansPage: React.FC = () => {
   };
 
   const columns: Column<Plan>[] = [
-    { header: 'Plan', cell: p => <PrimaryCell avatar={<Monogram text={p.name} />} title={`${p.name} (${p.code})`} subtitle={p.description || p.category} /> },
-    { header: 'Category', cell: p => p.category, hideBelowLg: true },
-    { header: 'Calculation', cell: p => <Badge variant={p.engine === 'WORKBOOK' ? 'info' : 'default'}>{p.engine === 'WORKBOOK' ? 'Workbook formulas' : 'Configurable'}</Badge>, hideBelowLg: true },
+    { header: 'Plan', cell: p => <PrimaryCell avatar={<Monogram text={p.name} />} title={`${p.name} (${p.code})`} subtitle={[p.category, p.description].filter((t, i, all) => t && all.indexOf(t) === i).join(', ')} /> },
+    { header: 'Calculation', cell: p => <Badge variant={p.engine === 'WORKBOOK' ? 'info' : 'default'}>{p.engine === 'WORKBOOK' ? 'Workbook' : 'Configurable'}</Badge>, hideBelowLg: true },
     { header: 'Payment modes', cell: p => p.frequencies.map(f => FREQUENCY_LABELS[f]).join(', '), hideBelowLg: true },
     {
       header: 'Rates', hideBelowLg: true,
       cell: p => p.engine === 'WORKBOOK'
-        ? <span className="text-slate-500">Rate versions</span>
+        ? <span className="whitespace-nowrap text-slate-600">By rate version</span>
         : <Badge variant={p.rateSource?.status === 'VERIFIED' ? 'success' : 'warning'}>{p.rateSource?.status === 'VERIFIED' ? 'Verified' : 'Reference'}</Badge>,
     },
     { header: 'Status', cell: p => <Badge dot variant={p.status === 'ACTIVE' ? 'success' : 'default'}>{p.status === 'ACTIVE' ? 'Active' : 'Inactive'}</Badge> },
@@ -113,7 +112,7 @@ const PlansPage: React.FC = () => {
           action={plans.length === 0 ? <Button onClick={() => open('create')}><Plus size={16} /> New plan</Button> : undefined} />
       ) : (
         <>
-          <DataTable columns={columns} rows={pg.pageItems} rowKey={p => p.id} />
+          <DataTable columns={columns} rows={pg.pageItems} rowKey={p => p.id} onRowClick={p => open('details', p)} />
           <Pagination page={pg.page} pageSize={pg.pageSize} total={pg.total} totalPages={pg.totalPages} startIndex={pg.startIndex} endIndex={pg.endIndex} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} />
         </>
       )}

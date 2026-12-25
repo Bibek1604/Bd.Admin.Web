@@ -76,11 +76,11 @@ const ConnectionGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-center gap-2 text-base font-bold text-slate-800">
-              <WifiOff size={18} className="text-rose-500" />
+            <div className="flex items-center justify-center gap-2 text-base font-semibold text-slate-800">
+              <WifiOff size={18} className="text-rose-700" />
               Reconnecting…
             </div>
-            <p className="mx-auto max-w-xs text-sm font-medium text-slate-400">
+            <p className="mx-auto max-w-xs text-sm font-medium text-slate-500">
               We can&rsquo;t reach the server right now. This will resume automatically once your
               connection is back.
             </p>
@@ -90,7 +90,7 @@ const ConnectionGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
             type="button"
             onClick={check}
             disabled={checking}
-            className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-70"
+            className="rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 disabled:opacity-70"
           >
             {checking ? 'Checking…' : 'Retry now'}
           </button>

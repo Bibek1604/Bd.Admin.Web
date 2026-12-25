@@ -21,7 +21,7 @@ interface Props {
   onSubmit: (data: PlanInput) => Promise<void>;
 }
 
-const sectionTitle = 'mb-2 mt-5 text-[13px] font-semibold uppercase tracking-wide text-slate-500 first:mt-0';
+const sectionTitle = 'mb-2 mt-5 text-[13px] font-semibold text-slate-500 first:mt-0';
 const checkboxRow = 'flex items-center gap-2 text-sm text-slate-700';
 
 // Form values for a plan (edit/details) or a new configurable plan (create).
@@ -261,7 +261,7 @@ const PlanModal: React.FC<Props> = ({ isOpen, onClose, mode, plan, catalog, insu
               <h3 className={sectionTitle}>Rate table (per 1,000 sum assured)</h3>
               <p className="mb-2 text-xs text-slate-500">Paste from Excel or type it: the first row lists the terms, each next row starts with the age followed by its rates. Leave a cell blank where that age and term is not offered.</p>
               <ModalTextarea rows={7} className="font-mono text-xs" placeholder={SAMPLE_TABLE} value={rateText} onChange={e => setRateText(e.target.value)} aria-label="Rate table" />
-              {tablePreview && <p className={`mt-1.5 text-xs ${tablePreview.ok ? 'text-brand-700' : 'text-rose-600'}`}>{tablePreview.text}</p>}
+              {tablePreview && <p className={`mt-1.5 text-xs ${tablePreview.ok ? 'text-brand-700' : 'text-rose-700'}`}>{tablePreview.text}</p>}
 
               <h3 className={sectionTitle}>Premium formula</h3>
               <ModalGrid cols={3}>
@@ -276,7 +276,7 @@ const PlanModal: React.FC<Props> = ({ isOpen, onClose, mode, plan, catalog, insu
                     <div key={i} className="flex items-center gap-2">
                       <ModalInput type="number" aria-label={`Tier ${i + 1} minimum sum assured`} placeholder="Sum assured from" value={t.minSumAssured} onChange={e => setTiers(p => p.map((x, j) => (j === i ? { ...x, minSumAssured: e.target.value } : x)))} />
                       <ModalInput type="number" step="any" aria-label={`Tier ${i + 1} discount per 1,000`} placeholder="Discount per 1,000" value={t.perThousand} onChange={e => setTiers(p => p.map((x, j) => (j === i ? { ...x, perThousand: e.target.value } : x)))} />
-                      <button type="button" aria-label={`Remove tier ${i + 1}`} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" onClick={() => setTiers(p => p.filter((_, j) => j !== i))}><Trash2 size={15} /></button>
+                      <button type="button" aria-label={`Remove tier ${i + 1}`} className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700" onClick={() => setTiers(p => p.filter((_, j) => j !== i))}><Trash2 size={15} /></button>
                     </div>
                   ))}
                   <button type="button" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline" onClick={() => setTiers(p => [...p, { minSumAssured: '', perThousand: '' }])}><Plus size={14} />Add discount tier</button>

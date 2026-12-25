@@ -31,14 +31,16 @@ export interface PlanCatalog { plans: Plan[]; workbookTemplates: WorkbookTemplat
 export type PlanInput = Partial<Omit<Plan, 'id' | 'revision' | 'seeded' | 'created_at' | 'updated_at'>>;
 
 const BASE = '/api/admin/calculator/plans';
+// axiosInstance already unwraps { status, message, data }: `.data` IS the payload.
 export const planService = {
-  list: async (): Promise<PlanCatalog> => (await api.get(BASE)).data.data,
-  create: async (data: PlanInput): Promise<Plan> => (await api.post(BASE, data)).data.data,
-  update: async (id: string, data: PlanInput): Promise<Plan> => (await api.put(`${BASE}/${encodeURIComponent(id)}`, data)).data.data,
+  list: async (): Promise<PlanCatalog> => (await api.get(BASE)).data,
+  create: async (data: PlanInput): Promise<Plan> => (await api.post(BASE, data)).data,
+  update: async (id: string, data: PlanInput): Promise<Plan> => (await api.put(`${BASE}/${encodeURIComponent(id)}`, data)).data,
   remove: async (id: string): Promise<void> => { await api.delete(`${BASE}/${encodeURIComponent(id)}`); },
   insurers: async (): Promise<{ id: string; name: string }[]> => {
-    const data = (await api.get('/api/admin/companies')).data?.data;
-    const rows = Array.isArray(data) ? data : data?.companies || data?.items || data?.results || [];
+    // No page/limit: the endpoint then returns every company, not one page.
+    const data = (await api.get('/api/admin/companies')).data;
+    const rows = Array.isArray(data) ? data : data?.results || data?.companies || data?.items || [];
     return rows.map((row: { id: string; name?: string; company_name?: string }) => ({ id: row.id, name: row.name || row.company_name || row.id }));
   },
 };

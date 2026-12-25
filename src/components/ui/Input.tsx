@@ -13,17 +13,20 @@ const sizeMap: Record<string, string> = {
   lg: 'h-11 px-3.5 text-sm',
 };
 
-const Input: React.FC<InputProps> = ({ size = 'md', className, ...props }) => (
+const Input = React.forwardRef<HTMLInputElement, InputProps>(({ size = 'md', className, ...props }, ref) => (
   <input
     {...props}
+    ref={ref}
     className={cn(
-      'w-full rounded-[var(--radius-control)] border border-surface-200 bg-surface-50 text-slate-800 outline-none transition-colors',
-      'placeholder:text-slate-400 focus:border-brand-500 focus:bg-white',
-      'disabled:cursor-not-allowed disabled:bg-surface-100 disabled:text-slate-400',
+      'w-full rounded-[var(--radius-control)] border border-surface-300 bg-white text-slate-800 outline-none transition-colors',
+      'placeholder:text-slate-500 focus:border-brand-700 focus:bg-white',
+      'disabled:cursor-not-allowed disabled:bg-surface-100 disabled:text-slate-500',
       sizeMap[size],
       className,
     )}
   />
-);
+));
+
+Input.displayName = 'Input';
 
 export default Input;

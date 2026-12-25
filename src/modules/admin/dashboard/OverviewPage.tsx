@@ -1,164 +1,151 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, UserCheck, Briefcase, FileText, Shield } from 'lucide-react';
-import {
-  BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-} from 'recharts';
+import { Link } from 'react-router-dom';
+import { Briefcase, ChevronRight, ClipboardList, FileText, Inbox, Shield, UserCheck, Users } from 'lucide-react';
 import { getDashboardStats, type DashboardStats } from './dashboardService';
-import { ErrorState, LoadingState, Page, PageHeader } from '../../../components/ui/Page';
+import { requestsService } from '../requests/requestsService';
+import { websiteService } from '../website/websiteService';
+import { ErrorState, LoadingState, Page, PageHeader, Panel, StatCard } from '../../../components/ui/Page';
+import { cn } from '../../../utils/cn';
 import { extractMessage } from '../../../utils/formErrors';
+import { formatNumber } from '../../../utils/format';
 
-type TooltipPayloadItem = { name?: string; value?: number };
-
-const ChartTooltip: React.FC<{ active?: boolean; payload?: TooltipPayloadItem[]; label?: string }> = ({
-  active, payload, label,
-}) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-[var(--radius-control)] border border-surface-200 bg-white px-3 py-2 text-sm shadow-md">
-      <div className="text-slate-500">{label}</div>
-      <div className="font-medium text-slate-900">{(payload[0].value ?? 0).toLocaleString()}</div>
+/**
+ * How one total splits up: a single bar plus the figures in words, so nothing
+ * depends on colour. A null value could not be counted. It is shown as
+ * unavailable, never as zero: "0 lapsed policies" is a specific, reassuring
+ * claim, and making it up is worse than admitting the number is missing.
+ */
+const Split: React.FC<{ total: number; parts: { label: string; hint?: string; value: number | null; color: string }[] }> = ({ total, parts }) => (
+  <>
+    <div aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface-200">
+      {parts.map((p) => (p.value ? <div key={p.label} className={cn('min-w-1', p.color)} style={{ flexGrow: p.value, flexBasis: 0 }} /> : null))}
     </div>
-  );
-};
+    <dl className="mt-4 divide-y divide-surface-200">
+      {parts.map((p) => (
+        <div key={p.label} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
+          <dt className="flex items-baseline gap-2.5 text-slate-700">
+            <span aria-hidden="true" className={cn('h-2.5 w-2.5 shrink-0 rounded-sm', p.color)} />
+            <span>{p.label}{p.hint && <span className="block text-xs text-slate-600">{p.hint}</span>}</span>
+          </dt>
+          <dd className="shrink-0 tabular-nums text-slate-900">
+            {p.value === null
+              ? <span className="text-slate-600" title="This figure could not be calculated. Reload to try again.">Unavailable</span>
+              : <><strong className="font-semibold">{formatNumber(p.value)}</strong>{total > 0 && <span className="text-slate-600"> ({p.value > 0 && p.value / total < 0.01 ? 'under 1' : Math.round((p.value / total) * 100)}%)</span>}</>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </>
+);
+
+/** Something waiting for the admin. `count` is null while loading or when it could not be read. */
+const TodoCard: React.FC<{ to: string; icon: React.ReactNode; label: string; count: number | null; none: string; action: string }> = ({ to, icon, label, count, none, action }) => (
+  <Link to={to} className="panel group flex items-center gap-4 p-4 transition-colors hover:bg-surface-50">
+    <span aria-hidden="true" className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', count ? 'bg-amber-50 text-amber-800' : 'bg-surface-100 text-slate-600')}>{icon}</span>
+    <span className="min-w-0 flex-1">
+      <span className="block font-medium text-slate-900">{count === null ? label : count === 0 ? none : `${formatNumber(count)} ${label}`}</span>
+      <span className="block text-sm text-slate-600">{action}</span>
+    </span>
+    <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-slate-500 group-hover:text-slate-800" />
+  </Link>
+);
 
 const OverviewPage: React.FC = () => {
-  const [apiStats, setApiStats] = useState<DashboardStats | null>(null);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [pendingRequests, setPendingRequests] = useState<number | null>(null);
+  const [newMessages, setNewMessages] = useState<number | null>(null);
 
   const fetchStats = useCallback(
     () =>
       getDashboardStats()
-        .then(setApiStats)
+        .then(setStats)
         .catch((err) => setLoadError(extractMessage(err, 'Could not load the dashboard totals.'))),
     [],
   );
 
   useEffect(() => { void fetchStats(); }, [fetchStats]);
 
+  // Only the totals are needed, so one row of each list is asked for. If either
+  // fails the card still links to its page, without a number.
+  useEffect(() => {
+    requestsService.getRequests({ page: 1, limit: 1, status: 'PENDING' }).then((r) => setPendingRequests(r.total)).catch(() => {});
+    websiteService.getMessages({ page: 1, limit: 1, status: 'NEW' }).then((r) => setNewMessages(r.total)).catch(() => {});
+  }, []);
+
   const retry = () => {
     setLoadError(null);
     void fetchStats();
   };
 
+  const header = <PageHeader title="Overview" description="What needs your attention, and the totals across the platform." />;
+
   // Never render made-up zeros: a failed load says so and offers a retry.
   if (loadError) {
     return (
       <Page>
-        <PageHeader title="Overview" description="Live totals across the platform." />
+        {header}
         <ErrorState title="Couldn't load the dashboard" message={loadError} onRetry={retry} />
       </Page>
     );
   }
-  if (!apiStats) {
+  if (!stats) {
     return (
       <Page>
-        <PageHeader title="Overview" description="Live totals across the platform." />
+        {header}
         <LoadingState label="Loading totals…" />
       </Page>
     );
   }
 
-  const stats = [
-    { label: 'Clients', value: apiStats?.total_users ?? 0, icon: <Users size={17} /> },
-    { label: 'Agents', value: apiStats?.total_agents ?? 0, icon: <UserCheck size={17} /> },
-    { label: 'Companies', value: apiStats?.total_companies ?? 0, icon: <Briefcase size={17} /> },
-    { label: 'Policies', value: apiStats?.total_policies ?? 0, icon: <FileText size={17} /> },
-    { label: 'Admins', value: apiStats?.total_admins ?? 0, icon: <Shield size={17} /> },
-  ];
-
-  const sum = apiStats?.summary;
-  const totalPolicies = apiStats?.total_policies ?? 0;
-  // null means the backend could not compute it — NOT that it is zero. Kept
-  // distinct all the way to the screen: "0 lapsed policies" is a specific and
-  // reassuring claim, and making it up when the count failed is worse than
-  // admitting the number is missing.
-  const lapsedPolicies: number | null = sum?.lapsed_policies ?? null;
-
-  const compositionData = [
-    { name: 'Clients', value: apiStats?.total_users ?? 0, fill: '#16a34a' },
-    { name: 'Agents', value: apiStats?.total_agents ?? 0, fill: '#6366f1' },
-    { name: 'Companies', value: apiStats?.total_companies ?? 0, fill: '#f59e0b' },
-    { name: 'Policies', value: totalPolicies, fill: '#3b82f6' },
-  ];
-
-  const healthBars: Array<{ label: string; value: number | null; total: number; color: string }> = [
-    {
-      label: 'Active policies',
-      value: lapsedPolicies === null ? null : Math.max(0, totalPolicies - lapsedPolicies),
-      total: totalPolicies,
-      color: 'bg-brand-500',
-    },
-    { label: 'Lapsed policies', value: lapsedPolicies, total: totalPolicies, color: 'bg-rose-500' },
-    { label: 'Active members', value: sum?.active_members ?? 0, total: sum?.total_members ?? 0, color: 'bg-blue-500' },
-    { label: 'Inactive members', value: sum?.inactive_members ?? 0, total: sum?.total_members ?? 0, color: 'bg-amber-500' },
-  ];
+  const { summary } = stats;
+  const totalPolicies = stats.total_policies ?? 0;
+  const totalAgents = stats.total_agents ?? 0;
+  const lapsed = summary?.lapsed_policies ?? null;
+  // Overdue covers unpaid 1 to 6 months plus lapsed. Policies unpaid for 1 to 6
+  // months used to be counted here as active.
+  const overdue = summary?.overdue_premiums ?? null;
+  const unpaid = overdue === null || lapsed === null ? null : Math.max(0, overdue - lapsed);
+  // Only an agent account can be inactive, so this is a count of agents.
+  const inactiveAgents = Math.min(totalAgents, summary?.inactive_members ?? 0);
 
   return (
     <Page>
-      <PageHeader title="Overview" description="Live totals across the platform." />
+      {header}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {stats.map((stat) => (
-          <div key={stat.label} className="panel p-4">
-            <div className="flex items-center gap-2 text-slate-400">{stat.icon}</div>
-            <div className="mt-3 text-2xl font-semibold text-slate-900">{stat.value.toLocaleString()}</div>
-            <div className="mt-0.5 text-[13px] text-slate-500">{stat.label}</div>
-          </div>
-        ))}
+      <div className="grid gap-4 md:grid-cols-2">
+        <TodoCard to="/requests" icon={<ClipboardList size={19} />} count={pendingRequests} label={pendingRequests === 1 ? 'access request waiting' : pendingRequests === null ? 'Access requests' : 'access requests waiting'} none="No access requests waiting" action="Approve or reject people asking for an account" />
+        <TodoCard to="/messages" icon={<Inbox size={19} />} count={newMessages} label={newMessages === 1 ? 'new message' : newMessages === null ? 'Messages' : 'new messages'} none="No new messages" action="Read messages sent from the website" />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <section className="panel p-5 xl:col-span-2">
-          <h2 className="text-[15px] font-medium text-slate-900">Platform breakdown</h2>
-          <p className="mt-0.5 text-[13px] text-slate-500">Record counts by type.</p>
-          <div className="mt-5 h-[280px] w-full min-h-0">
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={compositionData} barCategoryGap="35%">
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f5" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} dy={8} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} width={34} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: '#f8fafc' }} />
-                <Bar name="Count" dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56}>
-                  {compositionData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <StatCard label="Clients" value={formatNumber(stats.total_users ?? 0)} icon={<Users size={18} />} />
+        <StatCard label="Policies" value={formatNumber(totalPolicies)} icon={<FileText size={18} />} />
+        <StatCard label="Agents" value={formatNumber(totalAgents)} icon={<UserCheck size={18} />} />
+        <StatCard label="Companies" value={formatNumber(stats.total_companies ?? 0)} icon={<Briefcase size={18} />} />
+        <StatCard label="Admins" value={formatNumber(stats.total_admins ?? 0)} icon={<Shield size={18} />} />
+      </div>
 
-        <section className="panel flex flex-col p-5">
-          <h2 className="text-[15px] font-medium text-slate-900">Policy &amp; member health</h2>
-          <p className="mt-0.5 text-[13px] text-slate-500">Current status.</p>
-          <div className="mt-5 flex-1 space-y-4">
-            {healthBars.map((item) => {
-              const unknown = item.value === null;
-              const pct = !unknown && item.total > 0 ? Math.round(((item.value as number) / item.total) * 100) : 0;
-              return (
-                <div key={item.label} className="space-y-1.5">
-                  <div className="flex items-baseline justify-between text-[13px]">
-                    <span className="text-slate-600">{item.label}</span>
-                    <span className={unknown ? 'text-slate-400' : 'text-slate-900'}>
-                      {unknown ? (
-                        <span title="This figure could not be calculated. Reload to try again.">Unavailable</span>
-                      ) : (
-                        <>
-                          {(item.value as number).toLocaleString()}
-                          {item.total > 0 && <span className="text-slate-400"> / {item.total.toLocaleString()}</span>}
-                        </>
-                      )}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-100">
-                    <div className={`h-full rounded-full ${item.color}`} style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-5 border-t border-surface-200 pt-4 text-[13px] text-slate-500">
-            {(sum?.total_members ?? 0).toLocaleString()} people on the platform
-          </p>
-        </section>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Panel title="Premium status" description="All policies, by how late the premium is.">
+          <Split
+            total={totalPolicies}
+            parts={[
+              { label: 'Active', value: overdue === null ? null : Math.max(0, totalPolicies - overdue), color: 'bg-brand-700' },
+              { label: 'Inactive', hint: 'Unpaid for 1 to 6 months', value: unpaid, color: 'bg-amber-500' },
+              { label: 'Lapsed', hint: 'Unpaid for more than 6 months', value: lapsed, color: 'bg-rose-600' },
+            ]}
+          />
+        </Panel>
+        <Panel title="Agent accounts" description="Inactive agents cannot sign in.">
+          <Split
+            total={totalAgents}
+            parts={[
+              { label: 'Active', value: totalAgents - inactiveAgents, color: 'bg-brand-700' },
+              { label: 'Inactive', value: inactiveAgents, color: 'bg-slate-500' },
+            ]}
+          />
+        </Panel>
       </div>
     </Page>
   );

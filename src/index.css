@@ -1,10 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-inter: 'Inter', system-ui, sans-serif;
-  --font-poppins: 'Poppins', sans-serif;
+  /* One typeface for both web apps. Inter has no Devanagari letters, so Nepali
+     text falls through to Noto Sans Devanagari. The older names stay as aliases. */
+  --font-sans: 'Inter', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, sans-serif;
+  --font-inter: var(--font-sans);
+  --font-poppins: var(--font-sans);
+
+  /* One corner scale: controls 10px, panels 14px. */
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+  --radius-3xl: 14px;
+  --radius-4xl: 14px;
 
   /* Brand Colors - Primary Green */
   --color-brand-50: #f0fdf4;
@@ -50,10 +59,6 @@
 }
 
 :root {
-  /* Poppins everywhere. Weights are limited to 400/500/600 by convention —
-     700+ at small sizes is what made the old admin pages read as shouty. */
-  --font-sans: 'Poppins', system-ui, -apple-system, sans-serif;
-
   /* One radius scale and one border colour, so panels stop disagreeing. */
   --radius-control: 10px;
   --radius-panel: 14px;
@@ -85,7 +90,7 @@ body {
   color: var(--text-primary);
 }
 
-/* Poppins runs optically large; -0.01em keeps headings from feeling loose. */
+/* Slightly tighter headings. */
 h1, h2, h3, h4 {
   letter-spacing: -0.011em;
 }
@@ -208,13 +213,6 @@ h1, h2, h3, h4 {
   transition: all 0.2s ease-in-out;
 }
 
-.focus-ring {
-  outline: none;
-  ring: 4px;
-  ring-color: rgb(34 197 94 / 0.2);
-  border-color: rgb(34 197 94);
-}
-
 .focus-ring:focus-visible {
   outline: none;
   box-shadow: 0 0 0 4px rgb(34 197 94 / 0.2);
@@ -310,6 +308,33 @@ h1, h2, h3, h4 {
 }
 
 :root { --admin-sidebar-w: 18rem; }
+
+/* ------------------------------------------------------------------------
+   Keyboard focus. Unlayered on purpose: one visible ring everywhere, whatever
+   outline utilities a component carries.
+   ------------------------------------------------------------------------ */
+:where(a, button, summary, [role='button'], [role='tab'], [role='option'], input[type='checkbox'], input[type='radio'], input[type='file']):focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+:where(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--color-brand-700);
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 0.2);
+}
+
+/* Respect the system "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* ------------------------------------------------------------------------
    Mobile / installed-app (PWA) baseline. Unlayered on purpose so it wins

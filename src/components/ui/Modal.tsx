@@ -32,13 +32,13 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, subtitle, childre
       <div className={`relative flex w-full ${maxWidth} max-h-[88dvh] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5 animate-modal-panel`}>
         <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-3">
           <div className="min-w-0">
-            {title && <h2 className="truncate text-lg font-bold tracking-tight text-slate-800">{title}</h2>}
-            {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-slate-400">{subtitle}</p>}
+            {title && <h2 className="truncate text-lg font-semibold tracking-tight text-slate-800">{title}</h2>}
+            {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-slate-500">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1.5 shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className="-mr-1.5 shrink-0 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
             aria-label="Close"
           >
             <X size={20} />

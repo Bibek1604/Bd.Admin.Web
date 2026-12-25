@@ -1,17 +1,19 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import agentsService from '../agents/agentsService';
-import { importFileProblem, MAX_IMPORT_FILE_MB, useBulkEnrollment } from './useBulkEnrollment';
+import { MAX_IMPORT_FILE_MB, useBulkEnrollment } from './useBulkEnrollment';
 import {
   bulkEnrollmentService, flattenIssues, outcomeLabel, rowOutcomeLabel,
   type ImportHistoryEntry, type ImportStatus, type ProblemLine, type RowResult,
 } from './bulkEnrollmentService';
-import { Page, PageHeader } from '../../../components/ui/Page';
+import { EmptyState, LoadingState, Page, PageHeader, Panel, StatCard } from '../../../components/ui/Page';
 import { Button } from '../../../components/ui/Button';
 import Badge from '../../../components/ui/Badge';
 import { DataTable, type Column } from '../../../components/ui/DataTable';
-import { ModalField, ModalSelect } from '../../../components/ui/AppModal';
-import { UploadCloud, Download, RotateCcw, Users } from 'lucide-react';
+import { ModalField, ModalInput, ModalSelect } from '../../../components/ui/AppModal';
+import { AlertCircle, AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Info, RotateCcw, UploadCloud, UserCheck, X } from 'lucide-react';
+import { cn } from '../../../utils/cn';
+import { formatDateTime, formatNumber } from '../../../utils/format';
 
 type Tone = 'success' | 'error' | 'warning' | 'default' | 'info';
 
@@ -19,7 +21,9 @@ const OUTCOME_TONE: Record<string, Tone> = { needs_info: 'warning', warning: 'in
 const ROW_TONE: Record<string, Tone> = { imported_draft: 'success', imported_draft_needs_info: 'warning', rejected: 'error' };
 
 /** COMPLETED is what imports before Nov 2026 were called; it meant SUCCESS. */
-const statusLabel = (status?: ImportStatus) => (status === 'COMPLETED' ? 'SUCCESS' : status || '-');
+const statusKey = (status?: ImportStatus) => (status === 'COMPLETED' ? 'SUCCESS' : status || '-');
+const STATUS_TEXT: Record<string, string> = { SUCCESS: 'Imported', PARTIAL: 'Partly imported', FAILED: 'Failed', RUNNING: 'Running' };
+const statusLabel = (status?: ImportStatus) => STATUS_TEXT[statusKey(status)] || statusKey(status);
 const STATUS_TONE: Record<string, Tone> = { SUCCESS: 'success', PARTIAL: 'warning', FAILED: 'error', RUNNING: 'default' };
 
 /** Totals from older servers lack the split; derive it so the cards still add up. */
@@ -31,15 +35,73 @@ const splitTotals = (t: { total: number; created: number; failed: number; import
   skipped: t.skipped ?? 0,
 });
 
-const StatCard: React.FC<{ label: string; value: number; hint?: string; tone?: Tone }> = ({ label, value, hint, tone = 'default' }) => {
-  const toneClass: Record<string, string> = {
-    default: 'text-slate-900', success: 'text-brand-700', error: 'text-rose-700', warning: 'text-amber-700', info: 'text-sky-700',
-  };
+const agentName = (a: any) => `${a.first_name ?? ''} ${a.last_name ?? ''}`.trim() || a.username;
+const fileSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+const rows = (n: number) => `${formatNumber(n)} ${n === 1 ? 'row' : 'rows'}`;
+const clients = (n: number) => `${formatNumber(n)} ${n === 1 ? 'client' : 'clients'}`;
+
+/** One numbered step. The number turns into a tick once the step is done. */
+const Step: React.FC<{ n: number; title: string; done: boolean; children: React.ReactNode }> = ({ n, title, done, children }) => (
+  <section className="flex gap-4">
+    <span aria-hidden="true" className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold', done ? 'bg-brand-700 text-white' : 'bg-surface-200 text-slate-700')}>
+      {done ? <CheckCircle2 size={16} /> : n}
+    </span>
+    <div className="min-w-0 flex-1 space-y-3">
+      <h2 className="text-base leading-7 font-semibold text-slate-900">{title}</h2>
+      {children}
+    </div>
+  </section>
+);
+
+/** Choose a file with a click, or drop one on it. */
+const FileDrop: React.FC<{ file: File | null; disabled: boolean; onPick: (file: File | null) => void }> = ({ file, disabled, onPick }) => {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  // Cleared every time, so choosing the same file again (after fixing it) still counts as a change.
+  const pick = (next: File | null) => { onPick(next); if (input.current) input.current.value = ''; };
   return (
-    <div className="panel p-4">
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold ${toneClass[tone]}`}>{value}</div>
-      {hint && <div className="mt-1 text-[11px] text-slate-500">{hint}</div>}
+    <div
+      onDragOver={(e) => { e.preventDefault(); if (!disabled) setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled && e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); }}
+      className={cn(
+        'flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-5 py-7 text-center transition-colors focus-within:border-brand-700',
+        over ? 'border-brand-700 bg-brand-50' : 'border-surface-300 bg-surface-50',
+        disabled && 'opacity-60',
+      )}
+    >
+      <input
+        ref={input}
+        id="bulk-file"
+        type="file"
+        accept=".xlsx,.csv"
+        disabled={disabled}
+        aria-label="Upload file"
+        onChange={(e) => { if (e.target.files?.[0]) pick(e.target.files[0]); }}
+        className="sr-only"
+      />
+      {file ? (
+        <>
+          <p className="flex max-w-full items-center gap-2 text-sm font-medium text-slate-900">
+            <FileSpreadsheet size={18} aria-hidden="true" className="shrink-0 text-brand-700" />
+            <span className="wrap-anywhere">{file.name}</span>
+            <span className="shrink-0 font-normal text-slate-600">{fileSize(file.size)}</span>
+          </p>
+          {!disabled && (
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => input.current?.click()}>Choose another file</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => pick(null)}><X size={15} aria-hidden="true" /> Remove</Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <UploadCloud size={26} aria-hidden="true" className="text-slate-500" />
+          <p className="text-sm text-slate-700">Drag your file here, or</p>
+          <Button type="button" variant="outline" disabled={disabled} onClick={() => input.current?.click()}>Choose file</Button>
+          <p className="text-xs text-slate-600">Excel (.xlsx) or CSV, up to {MAX_IMPORT_FILE_MB} MB</p>
+        </>
+      )}
     </div>
   );
 };
@@ -47,13 +109,16 @@ const StatCard: React.FC<{ label: string; value: number; hint?: string; tone?: T
 const BulkEnrollmentPage: React.FC = () => {
   const [agents, setAgents] = useState<any[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(true);
+  const [agentsFailed, setAgentsFailed] = useState(false);
+  const [agentSearch, setAgentSearch] = useState('');
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [history, setHistory] = useState<ImportHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
 
   const [searchParams] = useSearchParams();
 
   const {
-    step, agentId, setAgentId, setFile,
+    step, agentId, setAgentId, file, setFile,
     previewResult, importResult, loading, error, progress,
     validate, confirmImport, downloadTemplate, downloadErrorReport, reset,
   } = useBulkEnrollment();
@@ -67,15 +132,21 @@ const BulkEnrollmentPage: React.FC = () => {
   const loadHistory = useCallback(() => {
     setHistoryLoading(true);
     bulkEnrollmentService.getHistory({ limit: 5 })
-      .then((page) => setHistory(page.results))
-      .catch(() => {})
+      .then((page) => { setHistory(page.results); setHistoryFailed(false); })
+      .catch(() => setHistoryFailed(true))
       .finally(() => setHistoryLoading(false));
   }, []);
 
-  useEffect(() => {
-    agentsService.getAgents().then(setAgents).catch(() => {}).finally(() => setAgentsLoading(false));
-    loadHistory();
-  }, [loadHistory]);
+  // A failed load used to leave an empty list with no explanation.
+  const loadAgents = useCallback(() => {
+    setAgentsLoading(true);
+    agentsService.getAgents()
+      .then((list) => { setAgents(list); setAgentsFailed(false); })
+      .catch(() => setAgentsFailed(true))
+      .finally(() => setAgentsLoading(false));
+  }, []);
+
+  useEffect(() => { loadAgents(); loadHistory(); }, [loadAgents, loadHistory]);
 
   useEffect(() => {
     // Refresh the audit trail right after a commit, and after a timed-out one,
@@ -89,8 +160,15 @@ const BulkEnrollmentPage: React.FC = () => {
   const problems = useMemo(() => (activeResult ? flattenIssues(activeResult.issues) : []), [activeResult]);
   const willSave = totals ? totals.imported + totals.needsInfo : 0;
 
+  const agent = agents.find((a) => String(a.id) === agentId);
+  const agentOptions = useMemo(() => {
+    const q = agentSearch.trim().toLowerCase();
+    // The chosen agent always stays in the list, whatever is typed.
+    return q ? agents.filter((a) => String(a.id) === agentId || `${agentName(a)} ${a.username} ${a.email} ${a.company_name ?? ''}`.toLowerCase().includes(q)) : agents;
+  }, [agents, agentSearch, agentId]);
+
   const previewColumns: Column<RowResult>[] = [
-    { header: 'Row', cell: (r) => r.rowNumber },
+    { header: 'Excel row', cell: (r) => r.rowNumber },
     { header: 'Client', cell: (r) => r.identifier },
     { header: 'Result', cell: (r) => <Badge variant={ROW_TONE[r.outcome || ''] || 'default'}>{rowOutcomeLabel(r)}</Badge> },
   ];
@@ -99,135 +177,189 @@ const BulkEnrollmentPage: React.FC = () => {
     { header: 'Excel row', cell: (p) => p.rowNumber },
     { header: 'Client', cell: (p) => p.identifier },
     { header: 'Column', cell: (p) => p.column },
-    { header: 'Value given', cell: (p) => <span className="break-all">{p.value || <span className="text-slate-400">(blank)</span>}</span> },
+    { header: 'Value given', cell: (p) => <span className="wrap-anywhere">{p.value || <span className="text-slate-600">Empty</span>}</span> },
     { header: 'Outcome', cell: (p) => <Badge variant={OUTCOME_TONE[p.outcome] || 'default'}>{outcomeLabel(p.outcome)}</Badge> },
-    { header: 'Reason', cell: (p) => p.reason },
+    { header: 'Reason', cell: (p) => p.reason, className: 'min-w-[14rem]' },
   ];
 
   const historyColumns: Column<ImportHistoryEntry>[] = [
-    { header: 'Date', cell: (r) => new Date(r.created_at).toLocaleString() },
+    { header: 'Date', cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.created_at)}</span> },
     { header: 'Agent', cell: (r) => r.agent_name },
-    { header: 'File', cell: (r) => r.file_name },
-    { header: 'Total', cell: (r) => r.totals?.total ?? 0 },
-    { header: 'Imported', cell: (r) => (r.totals ? splitTotals(r.totals).imported : 0) },
-    { header: 'Needs info', cell: (r) => (r.totals ? splitTotals(r.totals).needsInfo : 0) },
-    { header: 'Rejected', cell: (r) => (r.totals ? splitTotals(r.totals).rejected : 0) },
+    { header: 'File', cell: (r) => <span className="block max-w-[12rem] min-w-28 truncate" title={r.file_name}>{r.file_name}</span> },
+    { header: 'Rows', cell: (r) => <span className="tabular-nums">{formatNumber(r.totals?.total ?? 0)}</span> },
+    { header: 'Imported', cell: (r) => <span className="tabular-nums">{formatNumber((r.totals ? splitTotals(r.totals).imported : 0))}</span> },
+    { header: 'Needs info', cell: (r) => <span className="tabular-nums">{formatNumber((r.totals ? splitTotals(r.totals).needsInfo : 0))}</span> },
+    { header: 'Rejected', cell: (r) => <span className="tabular-nums">{formatNumber((r.totals ? splitTotals(r.totals).rejected : 0))}</span> },
     {
       header: 'Status',
       // Carry the whole-import warnings on the badge, so a PARTIAL row says why.
       cell: (r) => (
         <span title={(r.warnings || []).join(' ') || undefined}>
-          <Badge variant={STATUS_TONE[statusLabel(r.status)] || 'default'}>{statusLabel(r.status)}</Badge>
+          <Badge variant={STATUS_TONE[statusKey(r.status)] || 'default'}>{statusLabel(r.status)}</Badge>
         </span>
       ),
     },
     {
       header: 'Report',
       cell: (r) => (
-        <button type="button" className="text-xs font-medium text-brand-700 hover:underline" onClick={() => downloadErrorReport({ id: r.id, file_name: r.file_name })}>
-          CSV
-        </button>
+        <Button size="sm" variant="ghost" aria-label={`Download the report for ${r.file_name}`} onClick={() => downloadErrorReport({ id: r.id, file_name: r.file_name })}>
+          <Download size={15} aria-hidden="true" /> Download
+        </Button>
       ),
     },
   ];
+
+  const finished = step === 'completed' || step === 'unknown';
+
+  // The results appear under the form, often below the screen, so bring them up.
+  const results = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (step === 'previewed' || step === 'importing' || step === 'completed') {
+      results.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }, [step]);
 
   return (
     <Page>
       <PageHeader
         title="Bulk Client Enrollment"
-        description="Upload an XLSX or CSV file to enroll many clients at once, all assigned to one agent as Draft profiles."
+        description="Add many clients at once from an Excel or CSV file. They all go to one agent as draft profiles."
+        actions={<Button variant="outline" onClick={downloadTemplate}><Download size={16} aria-hidden="true" /> Download template</Button>}
       />
 
-      <div className="panel space-y-4 p-5">
-        <ModalField label="Select Agent" required>
-          <ModalSelect value={agentId} onChange={(e) => setAgentId(e.target.value)} disabled={locked} aria-label="Select agent">
-            <option value="">{agentsLoading ? 'Loading agents…' : 'Choose an agent'}</option>
-            {agents.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.first_name} {a.last_name} (@{a.username})
-              </option>
-            ))}
-          </ModalSelect>
-        </ModalField>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="panel space-y-7 p-5 sm:p-6">
+          <Step n={1} title="Choose the agent" done={!!agentId}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ModalField label="Find by name, email or company">
+                <ModalInput type="search" value={agentSearch} disabled={locked} onChange={(e) => setAgentSearch(e.target.value)} placeholder="Type to shorten the list" />
+              </ModalField>
+              <ModalField label="Select agent" required>
+                <ModalSelect value={agentId} onChange={(e) => setAgentId(e.target.value)} disabled={locked} aria-label="Select agent">
+                  <option value="">{agentsLoading ? 'Loading agents…' : agentSearch && agentOptions.length === 0 ? 'No agent matches' : `Choose an agent (${formatNumber(agentOptions.length)})`}</option>
+                  {agentOptions.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {agentName(a)} ({a.username})
+                    </option>
+                  ))}
+                </ModalSelect>
+              </ModalField>
+            </div>
+            {agentsFailed && (
+              <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-rose-800">
+                The agent list could not be loaded.
+                <button type="button" onClick={loadAgents} className="font-medium underline underline-offset-2">Try again</button>
+              </p>
+            )}
+            {agent && (
+              <div className="flex items-start gap-3 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm">
+                <UserCheck size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-700" />
+                <div className="min-w-0">
+                  <p className="text-slate-700">All clients in the file will go to</p>
+                  <p className="font-semibold text-slate-900">{agentName(agent)}</p>
+                  <p className="wrap-anywhere text-slate-700">{[agent.email, agent.company_name, `${clients(agent.num_clients ?? 0)} now`].filter(Boolean).join(', ')}</p>
+                  {agent.is_active === false && <p className="mt-1 font-medium text-amber-900">This agent is inactive and cannot sign in.</p>}
+                </div>
+              </div>
+            )}
+          </Step>
 
-        <ModalField label={`Upload File (.xlsx or .csv, max ${MAX_IMPORT_FILE_MB} MB)`} required>
-          <input
-            type="file"
-            accept=".xlsx,.csv"
-            disabled={locked}
-            onChange={(e) => {
-              const picked = e.target.files ? e.target.files[0] : null;
-              setFile(picked);
-              // A refused file must not stay displayed as if it were selected.
-              if (picked && importFileProblem(picked)) e.target.value = '';
-            }}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 pointer-coarse:min-h-11 text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-[11px] file:font-bold file:text-slate-700 transition-all hover:file:bg-slate-200"
-          />
-        </ModalField>
+          <Step n={2} title="Choose the file" done={!!file}>
+            <FileDrop file={file} disabled={locked} onPick={setFile} />
+          </Step>
 
-        <div className="max-w-full space-y-1 break-words text-xs text-slate-500">
-          <p>
-            Every row becomes a <strong>Draft</strong> in the selected agent&rsquo;s Draft Profiles; the agent checks
-            and verifies each one. A row missing a <strong>*</strong> field is still imported, with that field left
-            empty and marked <strong>Needs info</strong> (the agent cannot verify it until it is filled). A wrong value
-            is never saved: the field is left empty and flagged.
-          </p>
-          <p>
-            A row is <strong>rejected</strong> only if it has no name and no phone, or its <strong>policy number already
-            exists or repeats</strong> an earlier row in the file. Re-uploading the same file therefore does not create
-            those clients again; rows without a policy number would be created again. Email and phone may repeat
-            (families share them).
-          </p>
+          <Step n={3} title="Check the file" done={!!activeResult}>
+            {!finished && step !== 'importing' && <p className="text-sm text-slate-700">Nothing is saved at this step. You will see which rows can be imported and what is wrong with the others.</p>}
+            {step === 'unknown' ? (
+              <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-semibold">The import may still be running.</p>
+                  <p className="mt-1">
+                    The server did not answer in time, but it keeps working after the browser stops waiting, so some or all of
+                    these clients may already have been created. <strong>Do not upload this file again yet.</strong> Check Recent
+                    imports below and the agent&rsquo;s Draft Profiles first.
+                  </p>
+                </div>
+              </div>
+            ) : error ? (
+              <p role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {/* The server's code at the front (FILE_TOO_LARGE:) means nothing to the reader. */}
+                <AlertCircle size={18} aria-hidden="true" className="mt-0.5 shrink-0" /> {error.replace(/^[A-Z_]{4,}: ?(.)/, (_, first: string) => first.toUpperCase())}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {!finished && (
+                <Button onClick={validate} variant={step === 'previewed' ? 'outline' : 'primary'} isLoading={step === 'validating'} disabled={locked}>
+                  {step === 'validating' ? 'Checking…' : step === 'previewed' ? 'Check again' : 'Check file'}
+                </Button>
+              )}
+              {finished && (
+                <Button variant="outline" onClick={reset}>
+                  <RotateCcw size={16} aria-hidden="true" /> Start a new import
+                </Button>
+              )}
+            </div>
+          </Step>
         </div>
 
-        {step === 'unknown' ? (
-          <div className="rounded-[var(--radius-control)] border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">
-            <strong>The import may still be running.</strong> The server did not answer in time, but it does not stop
-            working when the browser stops waiting, so some or all of these clients may already have been created.
-            <br />
-            <strong>Do not upload this file again yet.</strong> Check Recent Imports below and the agent&rsquo;s Draft
-            Profiles first.
-          </div>
-        ) : error ? (
-          <div className="rounded-[var(--radius-control)] border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-700">
-            {error}
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={validate} isLoading={step === 'validating'} disabled={locked && step !== 'validating'}>
-            <UploadCloud size={16} /> Validate File
-          </Button>
-          <Button variant="outline" onClick={downloadTemplate}>
-            <Download size={16} /> Download Template
-          </Button>
-          {(step === 'completed' || step === 'unknown') && (
-            <Button variant="outline" onClick={reset}>
-              <RotateCcw size={16} /> Start New Import
-            </Button>
-          )}
-        </div>
+        <Panel title="How rows are handled" icon={<Info size={18} />}>
+          <dl className="space-y-4 text-sm leading-6 text-slate-700">
+            <div>
+              <dt><Badge variant="success">Imported</Badge></dt>
+              <dd className="mt-1.5">The row becomes a draft profile. The agent checks and verifies it.</dd>
+            </div>
+            <div>
+              <dt><Badge variant="warning">Needs info</Badge></dt>
+              <dd className="mt-1.5">A required (*) field is empty, or a value is wrong. The row is still imported, with that field left empty. The agent must fill it in before verifying.</dd>
+            </div>
+            <div>
+              <dt><Badge variant="error">Rejected</Badge></dt>
+              <dd className="mt-1.5">Not imported, because the row has no name and no phone, or its policy number is already used.</dd>
+            </div>
+          </dl>
+          <p className="mt-4 border-t border-surface-200 pt-4 text-sm leading-6 text-slate-700">
+            <strong className="font-semibold text-slate-900">Uploading a file twice:</strong> rows with a policy number are rejected the second time. Rows without one are created again. Families may share a phone or email.
+          </p>
+        </Panel>
       </div>
 
-      {activeResult && totals && (
-        <div className="space-y-4">
-          {/* Total = Imported + Needs info + Rejected, always. Empty rows are Skipped, outside the total. */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            <StatCard label="Total rows" value={totals.total} hint="Imported + Needs info + Rejected" />
-            <StatCard label={step === 'completed' ? 'Imported (draft)' : 'Will import (draft)'} value={totals.imported} tone="success" />
-            <StatCard label="Needs info (draft)" value={totals.needsInfo} tone="warning" hint="Imported; agent must fill in" />
-            <StatCard label="Rejected" value={totals.rejected} tone="error" hint="Not imported" />
-            <StatCard label="Skipped" value={totals.skipped} hint="Empty rows" />
+      <div ref={results} className="space-y-6 empty:hidden">
+      {step === 'importing' && (
+        <div className="panel space-y-3 p-5 text-sm text-slate-700" role="status" aria-live="polite">
+          <p className="font-semibold text-slate-900">
+            {progress?.total ? `Importing: ${formatNumber(progress.processed)} of ${clients(progress.total)} saved` : 'Waiting for the server to start the import…'}
+          </p>
+          <div role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress?.total ? Math.min(100, Math.round((progress.processed / progress.total) * 100)) : undefined} className="h-2 w-full overflow-hidden rounded-full bg-surface-200">
+            <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: `${progress?.total ? Math.min(100, Math.round((progress.processed / progress.total) * 100)) : 0}%` }} />
           </div>
+          <p>The import runs on the server. Closing this page does not stop it.</p>
+        </div>
+      )}
 
-          {step === 'completed' && activeResult.status && (
-            <div className="flex items-center gap-2 text-sm text-slate-700">
-              Import status: <Badge variant={STATUS_TONE[statusLabel(activeResult.status)] || 'default'}>{statusLabel(activeResult.status)}</Badge>
+      {activeResult && totals && (
+        <div className="space-y-6">
+          {step === 'completed' && (
+            <div className={cn('flex items-start gap-3 rounded-xl border px-4 py-3 text-sm', willSave > 0 ? 'border-brand-100 bg-brand-50 text-brand-900' : 'border-rose-200 bg-rose-50 text-rose-800')} role="status">
+              {willSave > 0 ? <CheckCircle2 size={18} aria-hidden="true" className="mt-0.5 shrink-0" /> : <AlertCircle size={18} aria-hidden="true" className="mt-0.5 shrink-0" />}
+              <div>
+                <p className="font-semibold">{willSave > 0 ? `${clients(willSave)} saved to ${activeResult.agent.name}'s Draft Profiles` : 'No clients were imported'}</p>
+                <p className="mt-0.5 wrap-anywhere">File: {activeResult.file.name}{activeResult.status ? `. Result: ${statusLabel(activeResult.status).toLowerCase()}.` : ''}</p>
+              </div>
             </div>
           )}
 
+          {/* Total = Imported + Needs info + Rejected, always. Empty rows are Skipped, outside the total. */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <StatCard label="Rows in the file" value={formatNumber(totals.total)} />
+            <StatCard label={step === 'completed' ? 'Imported' : 'Ready to import'} value={formatNumber(totals.imported)} hint="Complete drafts" icon={<CheckCircle2 size={18} />} tone="brand" />
+            <StatCard label="Needs info" value={formatNumber(totals.needsInfo)} hint={step === 'completed' ? 'Imported, agent must fill in' : 'Imported too, agent must fill in'} icon={<AlertTriangle size={18} />} tone="warning" />
+            <StatCard label="Rejected" value={formatNumber(totals.rejected)} hint="Not imported" icon={<AlertCircle size={18} />} tone="danger" />
+            <StatCard label="Empty rows" value={formatNumber(totals.skipped)} hint="Ignored, not counted above" />
+          </div>
+
           {activeResult.warnings && activeResult.warnings.length > 0 && (
-            <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               {activeResult.warnings.map((warning) => (
                 <p key={warning}>{warning}</p>
               ))}
@@ -235,90 +367,70 @@ const BulkEnrollmentPage: React.FC = () => {
           )}
 
           {(activeResult.unmapped_columns.length > 0 || activeResult.agent_column_ignored) && (
-            <div className="space-y-1 text-xs text-slate-500">
+            <div className="space-y-1 text-sm text-slate-700">
               {activeResult.agent_column_ignored && (
-                <p>An &ldquo;Agent&rdquo; column was found in the file and ignored. Every row is assigned to <strong>{activeResult.agent.name}</strong>, the agent selected above.</p>
+                <p>The file has an &ldquo;Agent&rdquo; column, which is ignored. Every row goes to <strong>{activeResult.agent.name}</strong>.</p>
               )}
               {activeResult.unmapped_columns.length > 0 && (
-                <p>Columns not in the template, ignored: {activeResult.unmapped_columns.join(', ')}</p>
+                <p>Columns that are not in the template, ignored: {activeResult.unmapped_columns.join(', ')}</p>
               )}
-            </div>
-          )}
-
-          {step === 'previewed' && previewResult?.preview_rows && previewResult.preview_rows.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-sm font-medium text-slate-900">Preview (first {previewResult.preview_rows.length} rows)</h3>
-              <DataTable columns={previewColumns} rows={previewResult.preview_rows} rowKey={(r) => String(r.rowNumber)} />
-            </div>
-          )}
-
-          {problems.length > 0 && (
-            <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium text-slate-900">
-                  Problems found ({problems.length}{activeResult.issues_truncated ? ', first 500 rows shown; the CSV has all' : ''})
-                </h3>
-                <Button variant="outline" onClick={() => downloadErrorReport()}>
-                  <Download size={16} /> Download error report
-                </Button>
-              </div>
-              <DataTable columns={problemColumns} rows={problems} rowKey={(p) => `${p.rowNumber}-${p.column}-${p.reason}`} />
             </div>
           )}
 
           {step === 'previewed' && (
-            <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={confirmImport} isLoading={loading} disabled={willSave === 0}>
-                Import Clients
-              </Button>
-              <span className="text-xs text-slate-500">
-                This will create {willSave} draft client(s) under {activeResult.agent.name}
-                {totals.needsInfo > 0 ? `, ${totals.needsInfo} of them marked Needs info` : ''}.
-                {totals.rejected > 0 ? ` ${totals.rejected} row(s) will be rejected.` : ''}
-              </span>
-            </div>
-          )}
-
-          {step === 'importing' && (
-            <div className="panel space-y-2 p-4 text-sm text-slate-700" role="status" aria-live="polite">
-              <strong>Importing…</strong>{' '}
-              {progress?.total
-                ? `${progress.processed} of ${progress.total} client(s) saved.`
-                : 'Waiting for the server to start the import.'}
-              {progress?.total ? (
-                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-brand-600 transition-all"
-                    style={{ width: `${Math.min(100, Math.round((progress.processed / progress.total) * 100))}%` }}
-                  />
-                </div>
-              ) : null}
-              <p className="text-xs text-slate-500">
-                The import runs on the server. You can keep this page open to watch it; closing it does not stop the import.
+            <div className="panel flex flex-wrap items-center justify-between gap-4 p-5">
+              <p className="text-sm text-slate-700">
+                {willSave === 0
+                  ? 'No row can be imported. Fix the problems listed below, then choose the file again.'
+                  : <>This will create <strong className="font-semibold text-slate-900">{clients(willSave)}</strong> as drafts for <strong className="font-semibold text-slate-900">{activeResult.agent.name}</strong>.{totals.rejected > 0 ? ` ${rows(totals.rejected)} will be left out.` : ''}</>}
               </p>
+              <Button onClick={confirmImport} isLoading={loading} disabled={willSave === 0}>
+                {willSave > 0 ? `Import ${clients(willSave)}` : 'Import clients'}
+              </Button>
             </div>
           )}
 
-          {step === 'completed' && (
-            <div className="panel p-4 text-sm text-slate-700">
-              <strong>Bulk Enrollment Finished</strong> · Agent: {activeResult.agent.name} · File: {activeResult.file.name}
-            </div>
+          {problems.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">Problems found ({formatNumber(problems.length)})</h2>
+                  {activeResult.issues_truncated && <p className="text-sm text-slate-600">Only the first 500 rows are shown. The report has all of them.</p>}
+                </div>
+                <Button variant="outline" onClick={() => downloadErrorReport()}>
+                  <Download size={16} aria-hidden="true" /> Download report
+                </Button>
+              </div>
+              <DataTable columns={problemColumns} rows={problems} rowKey={(p) => `${p.rowNumber}-${p.column}-${p.reason}`} />
+            </section>
+          )}
+
+          {step === 'previewed' && previewResult?.preview_rows && previewResult.preview_rows.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold text-slate-900">First {rows(previewResult.preview_rows.length)} of the file</h2>
+              <DataTable columns={previewColumns} rows={previewResult.preview_rows} rowKey={(r) => String(r.rowNumber)} />
+            </section>
           )}
         </div>
       )}
 
-      <div>
-        <h2 className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-900">
-          <Users size={15} /> Recent Imports
-        </h2>
-        {historyLoading ? (
-          <div className="panel p-6 text-sm text-slate-500">Loading…</div>
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold text-slate-900">Recent imports</h2>
+        {historyLoading && history.length === 0 ? (
+          <LoadingState label="Loading recent imports…" />
+        ) : historyFailed ? (
+          <p role="alert" className="panel flex flex-wrap items-center gap-2 p-5 text-sm text-slate-700">
+            Recent imports could not be loaded.
+            <button type="button" onClick={loadHistory} className="font-medium text-brand-800 underline underline-offset-2">Try again</button>
+          </p>
         ) : history.length === 0 ? (
-          <div className="panel p-6 text-sm text-slate-500">No bulk enrollments yet.</div>
+          <EmptyState icon={<FileSpreadsheet size={20} />} title="No imports yet" description="Files you import will be listed here with their results." />
         ) : (
           <DataTable columns={historyColumns} rows={history} rowKey={(r) => r.id} />
         )}
-      </div>
+      </section>
     </Page>
   );
 };

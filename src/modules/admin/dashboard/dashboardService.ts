@@ -9,8 +9,9 @@ export interface DashboardStats {
     total_members: number;
     active_members: number;
     inactive_members: number;
-    lapsed_policies: number;
-    overdue_premiums: number;
+    /** null when the server could not count them. */
+    lapsed_policies: number | null;
+    overdue_premiums: number | null;
     unread_alerts: number;
   };
   birthdays?: any;
