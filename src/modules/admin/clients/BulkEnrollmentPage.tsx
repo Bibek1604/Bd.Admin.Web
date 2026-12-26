@@ -311,7 +311,7 @@ const BulkEnrollmentPage: React.FC = () => {
             </div>
             <div>
               <dt><Badge variant="warning">Needs info</Badge></dt>
-              <dd className="mt-1.5">A required (*) field is empty, or a value is wrong. The row is still imported, with that field left empty. The agent must fill it in before verifying.</dd>
+              <dd className="mt-1.5">A required (*) field is empty, or a value is wrong. The row is still imported, with that field left empty for the agent to fill in.</dd>
             </div>
             <div>
               <dt><Badge variant="error">Rejected</Badge></dt>

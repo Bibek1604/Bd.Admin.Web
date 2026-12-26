@@ -14,7 +14,7 @@ export interface CellIssue {
   field: string | null;
   column: string;
   value: string;
-  /** needs_info: field left empty, Verify blocked. warning: left empty, Verify allowed. rejected: row not imported. */
+  /** needs_info: field left empty, agent asked to fill it in. warning: left empty. rejected: row not imported. */
   outcome: 'needs_info' | 'warning' | 'rejected';
   reason: string;
 }
